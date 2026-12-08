@@ -19,28 +19,43 @@
 
 ## 2. Структура даних
 
+Типи в коді — `src/types.ts`. Назви полів — `camelCase`.
+
 ```
 Game (гра)
- ├─ title
+ ├─ id, title
  └─ rounds[] (раунди)
-     ├─ title, order
+     ├─ id, title
      ├─ multiplier (множник балів, напр. 1, 2)
-     ├─ special_settings (налаштування особливих питань — уточнюється пізніше)
      └─ categories[] (категорії)
-         ├─ title, order
+         ├─ id, title
          └─ questions[] (питання)
+             ├─ id
              ├─ points (бали, задаються вручну)
-             ├─ question: { type: text | image | audio, text?, media? }
-             ├─ answer:   { type: text | image | audio, text?, media? }
-             └─ special_type: normal | auction | transfer
+             ├─ question: Content
+             ├─ answer:   Content
+             └─ specialType: normal | auction | transfer
+
+Content (вміст питання або відповіді — один із варіантів)
+ ├─ { type: text,  text }
+ ├─ { type: image, mediaId, text? }   (text — опційний підпис)
+ └─ { type: audio, mediaId, text? }
+
+MediaFile (медіафайл: картинка або аудіо)
+ ├─ id
+ ├─ name (оригінальна назва файлу)
+ └─ blob (вміст файлу; MIME-тип — blob.type)
 
 Participant (учасник гри — гравець АБО команда, системі не важливо)
- ├─ name
- ├─ avatar? (опційно, картинка)
+ ├─ id, name
+ ├─ avatarMediaId? (опційно, id картинки в MediaFile)
  └─ score (може бути від'ємним)
 ```
 
-Медіафайли (картинки, аудіо) зберігаються в `IndexedDB` браузера.
+- Гра зберігається **одним вкладеним об'єктом**. Порядок раундів, категорій і питань — це їхня позиція в масиві (окремого поля `order` немає).
+- Медіафайли (картинки, аудіо) зберігаються в `IndexedDB` браузера окремо від гри; питання й учасники посилаються на них через `mediaId`.
+- `id` — рядок, генерується через `crypto.randomUUID()`.
+- Налаштування особливих питань раунду (`specialSettings`) **відкладено** до етапу 5 — додамо, коли узгодимо механізм (див. розділ 7).
 
 ## 3. Правила гри
 
