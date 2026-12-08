@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getGame, saveGame } from '../db'
-import type { Game, Id } from '../types'
+import { createRound } from '../gameFactory'
+import type { Game, Id, Round } from '../types'
+import { moveItem, removeAt, replaceAt } from './arrayUtils'
+import RoundEditor from './RoundEditor'
 
 interface GameEditorProps {
   gameId: Id
@@ -27,6 +30,24 @@ function GameEditor({ gameId, onBack }: GameEditorProps) {
     saveGame(next).catch((error: unknown) => {
       console.error('Failed to save game', error)
     })
+  }
+
+  function setRounds(rounds: Round[]) {
+    if (game) updateGame({ ...game, rounds })
+  }
+
+  function handleDeleteRound(index: number) {
+    if (!game) return
+    const round = game.rounds[index]
+    if (
+      round.categories.length > 0 &&
+      !window.confirm(
+        `Видалити раунд «${round.title || 'Без назви'}» разом із категоріями (${round.categories.length})?`,
+      )
+    ) {
+      return
+    }
+    setRounds(removeAt(game.rounds, index))
   }
 
   const backButton = (
@@ -67,7 +88,39 @@ function GameEditor({ gameId, onBack }: GameEditorProps) {
         />
       </label>
 
-      <p className="mt-8 text-slate-500">Раунди й категорії з'являться в наступному кроці.</p>
+      <h2 className="mt-8 mb-3 text-xl font-semibold text-slate-700">Раунди</h2>
+
+      {game.rounds.length === 0 && (
+        <p className="mb-3 text-slate-500">Раундів ще немає.</p>
+      )}
+
+      <div className="space-y-4">
+        {game.rounds.map((round, index) => (
+          <RoundEditor
+            key={round.id}
+            round={round}
+            number={index + 1}
+            onChange={(next) => setRounds(replaceAt(game.rounds, index, next))}
+            onDelete={() => handleDeleteRound(index)}
+            onMoveUp={
+              index > 0 ? () => setRounds(moveItem(game.rounds, index, index - 1)) : undefined
+            }
+            onMoveDown={
+              index < game.rounds.length - 1
+                ? () => setRounds(moveItem(game.rounds, index, index + 1))
+                : undefined
+            }
+          />
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setRounds([...game.rounds, createRound(game.rounds.length + 1)])}
+        className="mt-4 rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-600"
+      >
+        + Раунд
+      </button>
     </section>
   )
 }
