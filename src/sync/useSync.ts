@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { openChannel, type DisplayState, type SyncChannel } from './channel'
+import { openChannel, type SyncState, type SyncChannel } from './channel'
 
 /**
  * Host side: sends `state` to the display whenever it changes,
  * and answers 'request-state' from a display that has just opened.
  */
-export function useHostSync(state: DisplayState): void {
+export function useHostSync(state: SyncState): void {
   const channelRef = useRef<SyncChannel | null>(null)
   // Latest state, readable from the message handler without reopening the channel.
   const stateRef = useRef(state)
@@ -33,8 +33,8 @@ export function useHostSync(state: DisplayState): void {
  * Display side: returns the latest state received from the host.
  * On open asks the host for the current state.
  */
-export function useDisplaySync(): DisplayState {
-  const [state, setState] = useState<DisplayState>({ screen: 'idle' })
+export function useDisplaySync(): SyncState {
+  const [state, setState] = useState<SyncState>(null)
 
   useEffect(() => {
     const channel = openChannel((message) => {
