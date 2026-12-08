@@ -1,10 +1,16 @@
-import { createSession } from '../game/session'
+import { createSession, togglePause } from '../game/session'
 import { usePersistentState } from '../hooks/usePersistentState'
+import FinalScores from '../host/FinalScores'
 import GameSelect from '../host/GameSelect'
+import HostBoard from '../host/HostBoard'
+import HostScoreboard from '../host/HostScoreboard'
 import Lobby from '../host/Lobby'
+import QuestionPanel from '../host/QuestionPanel'
+import RoundIntro from '../host/RoundIntro'
 import type { UpdateSession } from '../host/updateSession'
 import type { SyncState } from '../sync/channel'
 import { useHostSync } from '../sync/useSync'
+import type { GameSession } from '../types'
 
 /** Window name: opening it again focuses the same window instead of a new one. */
 const DISPLAY_WINDOW_NAME = 'quiz-board-display'
@@ -22,7 +28,8 @@ function HostPage() {
   }
 
   function handleEndGame() {
-    if (window.confirm('Завершити гру? Бали й прогрес буде втрачено.')) {
+    const finished = session?.phase.type === 'finished'
+    if (finished || window.confirm('Завершити гру? Бали й прогрес буде втрачено.')) {
       setSession(null)
     }
   }
@@ -56,13 +63,57 @@ function HostPage() {
       {session?.phase.type === 'lobby' && <Lobby session={session} update={update} />}
 
       {session && session.phase.type !== 'lobby' && (
-        // TEMPORARY: the board and question controls come in the next step.
-        <p className="text-slate-400">
-          Гра «{session.game.title}» почалась (фаза: {session.phase.type}). Поле й питання — у
-          наступному кроці.
-        </p>
+        <div className="flex items-start gap-6">
+          <div className="min-w-0 flex-1">
+            {session.phase.type !== 'finished' && (
+              <PauseBar paused={session.paused} onToggle={() => update(togglePause)} />
+            )}
+            {/* During pause the game controls are dimmed and not clickable. */}
+            <div className={session.paused ? 'pointer-events-none opacity-40' : undefined}>
+              <PhaseView session={session} update={update} />
+            </div>
+          </div>
+          <div className="w-80 shrink-0">
+            <HostScoreboard session={session} update={update} />
+          </div>
+        </div>
       )}
     </main>
+  )
+}
+
+/** The main panel for the current phase (except lobby). */
+function PhaseView({ session, update }: { session: GameSession; update: UpdateSession }) {
+  switch (session.phase.type) {
+    case 'round-intro':
+      return <RoundIntro session={session} update={update} />
+    case 'board':
+      return <HostBoard session={session} update={update} />
+    case 'question':
+      return <QuestionPanel session={session} update={update} />
+    case 'finished':
+      return <FinalScores session={session} />
+    case 'lobby':
+      return null
+  }
+}
+
+function PauseBar({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
+  return (
+    <div
+      className={`mb-6 flex items-center justify-between rounded-lg px-4 py-2 ${
+        paused ? 'bg-orange-600' : 'bg-slate-800'
+      }`}
+    >
+      <span>{paused ? '⏸ Пауза — на екрані гри заставка «Пауза»' : 'Гра йде'}</span>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="rounded-md bg-slate-900/40 px-3 py-1 font-semibold hover:bg-slate-900/60"
+      >
+        {paused ? '▶ Продовжити' : '⏸ Пауза'}
+      </button>
+    </div>
   )
 }
 

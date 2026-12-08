@@ -5,6 +5,7 @@
 
 import type {
   AnswerResult,
+  Category,
   Game,
   GameSession,
   Id,
@@ -24,6 +25,13 @@ export function findQuestion(session: GameSession, questionId: Id): Question | u
   return currentRound(session)
     ?.categories.flatMap((category) => category.questions)
     .find((question) => question.id === questionId)
+}
+
+/** The category of the current round that contains the question. */
+export function findCategoryOf(session: GameSession, questionId: Id): Category | undefined {
+  return currentRound(session)?.categories.find((category) =>
+    category.questions.some((question) => question.id === questionId),
+  )
 }
 
 /** Points a question is worth in the given round: base points × round multiplier. */
