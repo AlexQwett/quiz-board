@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { deleteGame, listGames, saveGame } from '../db'
+import { cleanupUnusedMedia, deleteGame, listGames, saveGame } from '../db'
 import { createGame } from '../gameFactory'
 import type { Game, Id } from '../types'
 
@@ -10,6 +10,15 @@ interface GameListProps {
 function GameList({ onOpen }: GameListProps) {
   // null = still loading from IndexedDB
   const [games, setGames] = useState<Game[] | null>(null)
+
+  // Remove media files that no game uses any more (see SPEC.md, section 2).
+  useEffect(() => {
+    cleanupUnusedMedia()
+      .then((count) => {
+        if (count > 0) console.info(`Removed unused media files: ${count}`)
+      })
+      .catch((error: unknown) => console.error('Media cleanup failed', error))
+  }, [])
 
   useEffect(() => {
     // If the component disappears before loading finishes, ignore the result.

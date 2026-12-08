@@ -80,3 +80,21 @@ export function getMedia(id: Id): Promise<MediaFile | undefined> {
 export async function deleteMedia(id: Id): Promise<void> {
   await db.media.delete(id)
 }
+
+// ---------- Cleanup ----------
+
+/**
+ * Deletes media files that no game refers to (left after replacing a file,
+ * deleting a question, etc.). Returns how many files were deleted.
+ * Called when the editor's game list opens.
+ */
+export async function cleanupUnusedMedia(): Promise<number> {
+  return db.transaction('rw', db.games, db.media, async () => {
+    const games = await db.games.toArray()
+    const used = new Set(games.flatMap((game) => collectMediaIds(game)))
+    const allIds = await db.media.toCollection().primaryKeys()
+    const unused = allIds.filter((id) => !used.has(id))
+    await db.media.bulkDelete(unused)
+    return unused.length
+  })
+}
