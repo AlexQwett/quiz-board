@@ -94,3 +94,49 @@ export interface Participant {
   /** Current score. Can be negative. */
   score: number
 }
+
+// ---------- Game session (a game being played) ----------
+// Owned by the host window, saved in localStorage, sent to the display.
+// See SPEC.md, sections 1-3.
+
+/** Result of one participant's attempt at the current question. */
+export interface AnswerResult {
+  participantId: Id
+  correct: boolean
+  /** Points applied to the score, with sign and round multiplier: +200 or -200. */
+  points: number
+}
+
+/** What is happening in the game right now. */
+export type Phase =
+  /** Adding participants; the game has not started. */
+  | { type: 'lobby' }
+  /** Splash screen with the current round title. */
+  | { type: 'round-intro' }
+  /** The board of the current round; a question is being chosen. */
+  | { type: 'board' }
+  /** A question is open. */
+  | {
+      type: 'question'
+      questionId: Id
+      answerShown: boolean
+      /** Who has already answered, in order. At most one correct, always last. */
+      results: AnswerResult[]
+    }
+  /** The game is over; final scores. */
+  | { type: 'finished' }
+
+export interface GameSession {
+  /** Copy of the game taken at the start: editing the game later does not affect it. */
+  game: Game
+  participants: Participant[]
+  /** Index of the current round in game.rounds. */
+  roundIndex: number
+  /** Questions that were closed; their cells disappear from the board. */
+  playedQuestionIds: Id[]
+  /** Who chooses the next question (highlighted on the scoreboard). */
+  activeParticipantId: Id | null
+  phase: Phase
+  /** "Pause" screen shown over any phase. */
+  paused: boolean
+}
