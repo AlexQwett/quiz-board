@@ -1,35 +1,83 @@
+import DisplayBoard from '../display/DisplayBoard'
+import DisplayFinal from '../display/DisplayFinal'
+import DisplayQuestion from '../display/DisplayQuestion'
+import DisplayScoreboard from '../display/DisplayScoreboard'
+import Splash from '../display/Splash'
+import { currentRound } from '../game/session'
 import { useDisplaySync } from '../sync/useSync'
+import type { GameSession } from '../types'
 
+/** The game screen for players: only shows what the host sends. */
 function DisplayPage() {
   const session = useDisplaySync()
 
-  if (session === null) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-blue-900 p-8 text-center">
-        <h1 className="text-7xl font-bold text-yellow-400">Quiz Board</h1>
-        <p className="mt-4 text-2xl text-blue-200">Очікуємо початку гри…</p>
-      </main>
-    )
-  }
-
-  // TEMPORARY: the real board, question and scoreboard come in a later step.
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-blue-900 p-8 text-center">
-      <h1 className="text-6xl font-bold text-yellow-400">{session.game.title}</h1>
-      {session.phase.type !== 'lobby' && (
-        <p className="text-2xl text-blue-200">
-          Фаза: {session.phase.type}
-          {session.paused && " (пауза)"}
-        </p>
+    // Fixed to the window size: nothing scrolls on the shared screen.
+    <main className="flex h-screen flex-col overflow-hidden bg-gradient-to-b from-blue-800 to-blue-950 select-none">
+      {session === null ? (
+        <Splash title="Quiz Board" subtitle="Очікуємо початку гри…" />
+      ) : (
+        <>
+          <div className="relative min-h-0 flex-1">
+            <PhaseView session={session} />
+            {session.paused && (
+              <div className="absolute inset-0 bg-blue-950/95">
+                <Splash title="Пауза" />
+              </div>
+            )}
+          </div>
+          {showsScoreboard(session) && <DisplayScoreboard session={session} />}
+        </>
       )}
-      <ul className="flex flex-wrap justify-center gap-4">
-        {session.participants.map((p) => (
-          <li key={p.id} className="rounded-lg bg-blue-800 px-6 py-3 text-3xl text-white">
-            {p.name}
-          </li>
-        ))}
-      </ul>
     </main>
+  )
+}
+
+function showsScoreboard(session: GameSession): boolean {
+  const { type } = session.phase
+  return type === 'round-intro' || type === 'board' || type === 'question'
+}
+
+function PhaseView({ session }: { session: GameSession }) {
+  switch (session.phase.type) {
+    case 'lobby':
+      return <Lobby session={session} />
+    case 'round-intro': {
+      const round = currentRound(session)
+      return (
+        <Splash
+          title={round?.title || `Раунд ${session.roundIndex + 1}`}
+          subtitle={round && round.multiplier !== 1 ? `Бали ×${round.multiplier}` : undefined}
+        />
+      )
+    }
+    case 'board':
+      return <DisplayBoard session={session} />
+    case 'question':
+      return <DisplayQuestion session={session} />
+    case 'finished':
+      return <DisplayFinal session={session} />
+  }
+}
+
+/** Before the start: game title and who is playing. */
+function Lobby({ session }: { session: GameSession }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-[4vh] p-[4vh] text-center">
+      <h1 className="text-[min(8vw,12vh)] font-extrabold text-yellow-400">{session.game.title}</h1>
+      {session.participants.length > 0 && (
+        <ul className="flex flex-wrap justify-center gap-[1.5vw]">
+          {session.participants.map((p) => (
+            <li
+              key={p.id}
+              className="rounded-xl bg-blue-700 px-[2vw] py-[1.5vh] text-[min(3vw,5vh)] font-semibold text-white"
+            >
+              {p.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

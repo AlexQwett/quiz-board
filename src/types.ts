@@ -120,7 +120,7 @@ export type Phase =
       type: 'question'
       questionId: Id
       answerShown: boolean
-      /** Who has already answered, in order. At most one correct, always last. */
+      /** All answer attempts, in order. A participant may have several wrong ones; at most one correct, always last. */
       results: AnswerResult[]
     }
   /** The game is over; final scores. */

@@ -124,8 +124,8 @@ export function openQuestion(session: GameSession, questionId: Id): GameSession 
 
 /**
  * Correct: +value, the participant becomes active, no more answers accepted.
- * Wrong: -value, the question stays open for others.
- * Each participant can answer a question only once.
+ * Wrong: -value, the question stays open; anyone (including the same participant)
+ * can answer again, and each wrong answer costs -value again.
  */
 export function markAnswer(
   session: GameSession,
@@ -137,10 +137,9 @@ export function markAnswer(
 
   const round = currentRound(session)
   const question = findQuestion(session, phase.questionId)
-  const alreadyAnswered = phase.results.some((r) => r.participantId === participantId)
   const someoneCorrect = phase.results.some((r) => r.correct)
   const participantExists = session.participants.some((p) => p.id === participantId)
-  if (!round || !question || alreadyAnswered || someoneCorrect || !participantExists) {
+  if (!round || !question || someoneCorrect || !participantExists) {
     return session
   }
 

@@ -62,36 +62,33 @@ function QuestionPanel({ session, update }: QuestionPanelProps) {
         <h3 className="mb-2 font-semibold text-slate-300">Хто відповідає</h3>
         <ul className="space-y-2">
           {session.participants.map((p) => {
-            const result = phase.results.find((r) => r.participantId === p.id)
-            const disabled = result !== undefined || someoneCorrect
+            // All attempts of this participant, in order (several wrong ones are possible).
+            const attempts = phase.results.filter((r) => r.participantId === p.id)
             return (
-              <li key={p.id} className="flex items-center gap-3">
+              <li key={p.id} className="flex flex-wrap items-center gap-3">
                 <span className="w-40 truncate">{p.name}</span>
-                {result ? (
-                  <span className={result.correct ? 'text-green-400' : 'text-red-400'}>
-                    {result.correct ? '✓ Правильно' : '✗ Неправильно'} ({result.points > 0 ? '+' : ''}
-                    {result.points})
+                <button
+                  type="button"
+                  onClick={() => update((s) => markAnswer(s, p.id, true))}
+                  disabled={someoneCorrect}
+                  className="rounded-md bg-green-700 px-3 py-1 font-semibold hover:bg-green-600 disabled:opacity-30"
+                >
+                  ✓ Правильно
+                </button>
+                <button
+                  type="button"
+                  onClick={() => update((s) => markAnswer(s, p.id, false))}
+                  disabled={someoneCorrect}
+                  className="rounded-md bg-red-700 px-3 py-1 font-semibold hover:bg-red-600 disabled:opacity-30"
+                >
+                  ✗ Неправильно
+                </button>
+                {attempts.map((r, i) => (
+                  <span key={i} className={r.correct ? 'text-green-400' : 'text-red-400'}>
+                    {r.correct ? '✓' : '✗'} {r.points > 0 ? '+' : ''}
+                    {r.points}
                   </span>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => update((s) => markAnswer(s, p.id, true))}
-                      disabled={disabled}
-                      className="rounded-md bg-green-700 px-3 py-1 font-semibold hover:bg-green-600 disabled:opacity-30"
-                    >
-                      ✓ Правильно
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => update((s) => markAnswer(s, p.id, false))}
-                      disabled={disabled}
-                      className="rounded-md bg-red-700 px-3 py-1 font-semibold hover:bg-red-600 disabled:opacity-30"
-                    >
-                      ✗ Неправильно
-                    </button>
-                  </>
-                )}
+                ))}
               </li>
             )
           })}
