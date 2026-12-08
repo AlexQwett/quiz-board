@@ -1,9 +1,21 @@
-import { currentRound, findCategoryOf, findQuestion, questionValue } from '../game/session'
-import type { GameSession } from '../types'
-import DisplayContent from './DisplayContent'
+import {
+  activeAudio,
+  currentRound,
+  findCategoryOf,
+  findQuestion,
+  questionValue,
+} from '../game/session'
+import type { DisplayMessage } from '../sync/channel'
+import type { Content, GameSession } from '../types'
+import DisplayContent, { type AudioControl } from './DisplayContent'
+
+interface DisplayQuestionProps {
+  session: GameSession
+  send: (message: DisplayMessage) => void
+}
 
 /** Open question on the whole screen; the answer appears when the host shows it. */
-function DisplayQuestion({ session }: { session: GameSession }) {
+function DisplayQuestion({ session, send }: DisplayQuestionProps) {
   const { phase } = session
   if (phase.type !== 'question') return null
 
@@ -11,6 +23,16 @@ function DisplayQuestion({ session }: { session: GameSession }) {
   const question = findQuestion(session, phase.questionId)
   const category = findCategoryOf(session, phase.questionId)
   if (!round || !question) return null
+
+  // Only the content whose audio is active gets the player.
+  const active = activeAudio(session)
+  const audioFor = (content: Content): AudioControl | undefined =>
+    content === active
+      ? {
+          state: phase.audio,
+          onStatus: (status, playId) => send({ type: 'audio-status', status, playId }),
+        }
+      : undefined
 
   return (
     <div className="flex h-full flex-col p-[3vh] text-center">
@@ -20,7 +42,7 @@ function DisplayQuestion({ session }: { session: GameSession }) {
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-        <DisplayContent content={question.question} />
+        <DisplayContent content={question.question} audio={audioFor(question.question)} />
       </div>
 
       {phase.answerShown && (
@@ -29,7 +51,7 @@ function DisplayQuestion({ session }: { session: GameSession }) {
             Відповідь
           </p>
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-            <DisplayContent content={question.answer} />
+            <DisplayContent content={question.answer} audio={audioFor(question.answer)} />
           </div>
         </div>
       )}

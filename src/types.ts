@@ -107,6 +107,16 @@ export interface AnswerResult {
   points: number
 }
 
+/**
+ * Playback of the current audio (question's, or answer's after it is shown).
+ * The display plays the sound; the host controls it through this state.
+ */
+export interface AudioState {
+  playing: boolean
+  /** Increased by "restart": the display seeks back to the beginning. */
+  playId: number
+}
+
 /** What is happening in the game right now. */
 export type Phase =
   /** Adding participants; the game has not started. */
@@ -122,6 +132,7 @@ export type Phase =
       answerShown: boolean
       /** All answer attempts, in order. A participant may have several wrong ones; at most one correct, always last. */
       results: AnswerResult[]
+      audio: AudioState
     }
   /** The game is over; final scores. */
   | { type: 'finished' }

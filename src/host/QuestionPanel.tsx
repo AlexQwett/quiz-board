@@ -9,6 +9,7 @@ import {
   showAnswer,
 } from '../game/session'
 import type { GameSession } from '../types'
+import AudioControls from './AudioControls'
 import ContentSummary from './ContentSummary'
 import { SPECIAL_MARKS, SPECIAL_NAMES } from './specialMarks'
 import type { UpdateSession } from './updateSession'
@@ -16,10 +17,12 @@ import type { UpdateSession } from './updateSession'
 interface QuestionPanelProps {
   session: GameSession
   update: UpdateSession
+  /** The display reported that the browser blocked the sound. */
+  audioBlocked: boolean
 }
 
 /** An open question: content, answer (always visible to the host) and controls. */
-function QuestionPanel({ session, update }: QuestionPanelProps) {
+function QuestionPanel({ session, update, audioBlocked }: QuestionPanelProps) {
   const { phase } = session
   if (phase.type !== 'question') return null
 
@@ -57,6 +60,8 @@ function QuestionPanel({ session, update }: QuestionPanelProps) {
         </h3>
         <ContentSummary content={question.answer} />
       </div>
+
+      <AudioControls session={session} update={update} blocked={audioBlocked} />
 
       <div>
         <h3 className="mb-2 font-semibold text-slate-300">Хто відповідає</h3>

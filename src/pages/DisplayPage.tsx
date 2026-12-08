@@ -5,11 +5,12 @@ import DisplayScoreboard from '../display/DisplayScoreboard'
 import Splash from '../display/Splash'
 import { currentRound } from '../game/session'
 import { useDisplaySync } from '../sync/useSync'
+import type { DisplayMessage } from '../sync/channel'
 import type { GameSession } from '../types'
 
 /** The game screen for players: only shows what the host sends. */
 function DisplayPage() {
-  const session = useDisplaySync()
+  const { state: session, send } = useDisplaySync()
 
   return (
     // Fixed to the window size: nothing scrolls on the shared screen.
@@ -19,7 +20,7 @@ function DisplayPage() {
       ) : (
         <>
           <div className="relative min-h-0 flex-1">
-            <PhaseView session={session} />
+            <PhaseView session={session} send={send} />
             {session.paused && (
               <div className="absolute inset-0 bg-blue-950/95">
                 <Splash title="Пауза" />
@@ -38,7 +39,12 @@ function showsScoreboard(session: GameSession): boolean {
   return type === 'round-intro' || type === 'board' || type === 'question'
 }
 
-function PhaseView({ session }: { session: GameSession }) {
+interface PhaseViewProps {
+  session: GameSession
+  send: (message: DisplayMessage) => void
+}
+
+function PhaseView({ session, send }: PhaseViewProps) {
   switch (session.phase.type) {
     case 'lobby':
       return <Lobby session={session} />
@@ -54,7 +60,7 @@ function PhaseView({ session }: { session: GameSession }) {
     case 'board':
       return <DisplayBoard session={session} />
     case 'question':
-      return <DisplayQuestion session={session} />
+      return <DisplayQuestion session={session} send={send} />
     case 'finished':
       return <DisplayFinal session={session} />
   }

@@ -1,8 +1,21 @@
 import { useMediaUrl } from '../media/useMediaUrl'
-import type { Content, Id } from '../types'
+import type { AudioStatus } from '../sync/channel'
+import type { AudioState, Content, Id } from '../types'
+import AudioPlayer from './AudioPlayer'
 
-/** A question or an answer on the game screen. Audio playback comes in stage 4. */
-function DisplayContent({ content }: { content: Content }) {
+/** Given only to the content whose audio the host currently controls. */
+export interface AudioControl {
+  state: AudioState
+  onStatus: (status: AudioStatus, playId: number) => void
+}
+
+interface DisplayContentProps {
+  content: Content
+  audio?: AudioControl
+}
+
+/** A question or an answer on the game screen. */
+function DisplayContent({ content, audio }: DisplayContentProps) {
   if (content.type === 'text') {
     return (
       <p className="text-[min(5vw,8vh)] leading-snug font-bold whitespace-pre-wrap text-white">
@@ -11,12 +24,19 @@ function DisplayContent({ content }: { content: Content }) {
     )
   }
 
+  const playing = content.type === 'audio' && audio?.state.playing
+
   return (
     <div className="flex h-full min-h-0 flex-col items-center justify-center gap-[2vh]">
       {content.type === 'image' ? (
         <DisplayImage mediaId={content.mediaId} />
       ) : (
-        <p className="text-[min(12vw,20vh)]">🔊</p>
+        <>
+          <p className={`text-[min(12vw,20vh)] ${playing ? 'animate-pulse' : 'opacity-60'}`}>🔊</p>
+          {audio && (
+            <AudioPlayer mediaId={content.mediaId} audio={audio.state} onStatus={audio.onStatus} />
+          )}
+        </>
       )}
       {content.text && (
         <p className="text-[min(3.5vw,5.5vh)] font-semibold whitespace-pre-wrap text-white">

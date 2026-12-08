@@ -1,4 +1,5 @@
-import { createSession, togglePause } from '../game/session'
+import { useState } from 'react'
+import { audioEnded, createSession, togglePause } from '../game/session'
 import { usePersistentState } from '../hooks/usePersistentState'
 import FinalScores from '../host/FinalScores'
 import GameSelect from '../host/GameSelect'
@@ -8,7 +9,7 @@ import Lobby from '../host/Lobby'
 import QuestionPanel from '../host/QuestionPanel'
 import RoundIntro from '../host/RoundIntro'
 import type { UpdateSession } from '../host/updateSession'
-import type { SyncState } from '../sync/channel'
+import type { DisplayMessage, SyncState } from '../sync/channel'
 import { useHostSync } from '../sync/useSync'
 import type { GameSession } from '../types'
 
@@ -18,14 +19,25 @@ const DISPLAY_WINDOW_NAME = 'quiz-board-display'
 function HostPage() {
   // The current game session (null = no game chosen).
   // Kept in localStorage: survives reloading or reopening the host window.
-  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v2', null)
-
-  useHostSync(session)
+  // v3: the question phase got the audio state.
+  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v3', null)
+  // The display reported that the browser blocked the sound (UI-only, not saved).
+  const [audioBlocked, setAudioBlocked] = useState(false)
 
   // Functional update: the action always gets the latest session.
   const update: UpdateSession = (action) => {
     setSession((prev) => (prev ? action(prev) : prev))
   }
+
+  function handleDisplayMessage(message: DisplayMessage) {
+    if (message.type !== 'audio-status') return
+    setAudioBlocked(message.status === 'blocked')
+    if (message.status === 'ended') {
+      update((s) => audioEnded(s, message.playId))
+    }
+  }
+
+  useHostSync(session, handleDisplayMessage)
 
   function handleEndGame() {
     const finished = session?.phase.type === 'finished'
@@ -70,7 +82,7 @@ function HostPage() {
             )}
             {/* During pause the game controls are dimmed and not clickable. */}
             <div className={session.paused ? 'pointer-events-none opacity-40' : undefined}>
-              <PhaseView session={session} update={update} />
+              <PhaseView session={session} update={update} audioBlocked={audioBlocked} />
             </div>
           </div>
           <div className="w-80 shrink-0">
@@ -83,14 +95,20 @@ function HostPage() {
 }
 
 /** The main panel for the current phase (except lobby). */
-function PhaseView({ session, update }: { session: GameSession; update: UpdateSession }) {
+interface PhaseViewProps {
+  session: GameSession
+  update: UpdateSession
+  audioBlocked: boolean
+}
+
+function PhaseView({ session, update, audioBlocked }: PhaseViewProps) {
   switch (session.phase.type) {
     case 'round-intro':
       return <RoundIntro session={session} update={update} />
     case 'board':
       return <HostBoard session={session} update={update} />
     case 'question':
-      return <QuestionPanel session={session} update={update} />
+      return <QuestionPanel session={session} update={update} audioBlocked={audioBlocked} />
     case 'finished':
       return <FinalScores session={session} />
     case 'lobby':

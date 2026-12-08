@@ -5,6 +5,7 @@
 
 import type {
   AnswerResult,
+  AudioContent,
   Category,
   Game,
   GameSession,
@@ -54,6 +55,20 @@ export function isRoundComplete(session: GameSession): boolean {
 
 export function isLastRound(session: GameSession): boolean {
   return session.roundIndex >= session.game.rounds.length - 1
+}
+
+/**
+ * The audio the host currently controls: the answer's audio once the answer
+ * is shown, otherwise the question's audio. Undefined if there is none.
+ */
+export function activeAudio(session: GameSession): AudioContent | undefined {
+  const { phase } = session
+  if (phase.type !== 'question') return undefined
+  const question = findQuestion(session, phase.questionId)
+  if (!question) return undefined
+  if (phase.answerShown && question.answer.type === 'audio') return question.answer
+  if (question.question.type === 'audio') return question.question
+  return undefined
 }
 
 // ---------- Setup (lobby) ----------
@@ -118,7 +133,14 @@ export function openQuestion(session: GameSession, questionId: Id): GameSession 
   }
   return {
     ...session,
-    phase: { type: 'question', questionId, answerShown: false, results: [] },
+    phase: {
+      type: 'question',
+      questionId,
+      answerShown: false,
+      results: [],
+      // Audio starts only when the host presses "play".
+      audio: { playing: false, playId: 0 },
+    },
   }
 }
 
@@ -156,9 +178,52 @@ export function markAnswer(
   }
 }
 
+/** Shows the answer. Stops the sound; the answer's audio (if any) will start from the beginning. */
 export function showAnswer(session: GameSession): GameSession {
-  if (session.paused || session.phase.type !== 'question') return session
-  return { ...session, phase: { ...session.phase, answerShown: true } }
+  const { phase } = session
+  if (session.paused || phase.type !== 'question') return session
+  return {
+    ...session,
+    phase: {
+      ...phase,
+      answerShown: true,
+      audio: { playing: false, playId: phase.audio.playId + 1 },
+    },
+  }
+}
+
+// ---------- Audio ----------
+
+export function playAudio(session: GameSession): GameSession {
+  const { phase } = session
+  if (session.paused || phase.type !== 'question' || !activeAudio(session)) return session
+  return { ...session, phase: { ...phase, audio: { ...phase.audio, playing: true } } }
+}
+
+export function pauseAudio(session: GameSession): GameSession {
+  const { phase } = session
+  if (phase.type !== 'question') return session
+  return { ...session, phase: { ...phase, audio: { ...phase.audio, playing: false } } }
+}
+
+/** Plays the audio again from the beginning. */
+export function restartAudio(session: GameSession): GameSession {
+  const { phase } = session
+  if (session.paused || phase.type !== 'question' || !activeAudio(session)) return session
+  return {
+    ...session,
+    phase: { ...phase, audio: { playing: true, playId: phase.audio.playId + 1 } },
+  }
+}
+
+/**
+ * The display reports that the audio finished. Ignored if it is about an older
+ * playback (the host has restarted it since).
+ */
+export function audioEnded(session: GameSession, playId: number): GameSession {
+  const { phase } = session
+  if (phase.type !== 'question' || phase.audio.playId !== playId) return session
+  return pauseAudio(session)
 }
 
 /** Closes the question (even if nobody answered); its cell disappears from the board. */
@@ -195,9 +260,12 @@ export function nextRound(session: GameSession): GameSession {
 
 // ---------- Host controls, allowed at any time (also during pause) ----------
 
+/** Pausing the game also stops the sound. */
 export function togglePause(session: GameSession): GameSession {
   if (session.phase.type === 'lobby' || session.phase.type === 'finished') return session
-  return { ...session, paused: !session.paused }
+  const paused = !session.paused
+  const next = { ...session, paused }
+  return paused ? pauseAudio(next) : next
 }
 
 /** Manually choose who picks the next question (null = nobody highlighted). */
