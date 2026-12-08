@@ -1,6 +1,9 @@
 // Factories for new game entities: default values live in one place.
 
-import type { Category, Game, Round } from './types'
+import type { Category, Game, Question, Round } from './types'
+
+/** Step between default question points in a category: 100, 200, 300... */
+export const POINTS_STEP = 100
 
 export function createGame(): Game {
   return {
@@ -26,4 +29,20 @@ export function createCategory(): Category {
     title: 'Нова категорія',
     questions: [],
   }
+}
+
+export function createQuestion(points: number): Question {
+  return {
+    id: crypto.randomUUID(),
+    points,
+    question: { type: 'text', text: '' },
+    answer: { type: 'text', text: '' },
+    specialType: 'normal',
+  }
+}
+
+/** Default points for a new question: last question's points + step (or the step itself). */
+export function nextQuestionPoints(questions: readonly Question[]): number {
+  const last = questions.at(-1)
+  return last ? last.points + POINTS_STEP : POINTS_STEP
 }
