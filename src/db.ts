@@ -1,0 +1,82 @@
+// Browser storage (IndexedDB via Dexie). See SPEC.md, section 2.
+//
+// Two tables:
+//   games - each game is stored whole, as one nested object;
+//   media - images and audio, referenced from games by `mediaId`.
+//
+// The rest of the app should use the functions below rather than `db` directly.
+
+import Dexie, { type EntityTable } from 'dexie'
+import type { Game, Id, MediaFile } from './types'
+
+export const db = new Dexie('quiz-board') as Dexie & {
+  games: EntityTable<Game, 'id'>
+  media: EntityTable<MediaFile, 'id'>
+}
+
+// Schema: only the primary key ('id') and indexed fields are listed here,
+// not every field of the object. To change the schema later, add db.version(2).
+db.version(1).stores({
+  games: 'id',
+  media: 'id',
+})
+
+// ---------- Games ----------
+
+/** All saved games, sorted by title. */
+export async function listGames(): Promise<Game[]> {
+  const games = await db.games.toArray()
+  return games.sort((a, b) => a.title.localeCompare(b.title))
+}
+
+export function getGame(id: Id): Promise<Game | undefined> {
+  return db.games.get(id)
+}
+
+/** Creates the game or overwrites the saved one with the same id. */
+export async function saveGame(game: Game): Promise<void> {
+  await db.games.put(game)
+}
+
+/** Deletes the game together with all media files it uses. */
+export async function deleteGame(id: Id): Promise<void> {
+  await db.transaction('rw', db.games, db.media, async () => {
+    const game = await db.games.get(id)
+    if (!game) return
+    await db.media.bulkDelete(collectMediaIds(game))
+    await db.games.delete(id)
+  })
+}
+
+/** Ids of all media files referenced by the game's questions and answers. */
+export function collectMediaIds(game: Game): Id[] {
+  const ids: Id[] = []
+  for (const round of game.rounds) {
+    for (const category of round.categories) {
+      for (const question of category.questions) {
+        for (const content of [question.question, question.answer]) {
+          // After this check TypeScript knows `content` is image or audio.
+          if (content.type !== 'text') ids.push(content.mediaId)
+        }
+      }
+    }
+  }
+  return ids
+}
+
+// ---------- Media ----------
+
+/** Stores a file (e.g. from <input type="file">) and returns its new id. */
+export async function saveMedia(file: File): Promise<Id> {
+  const id = crypto.randomUUID()
+  await db.media.put({ id, name: file.name, blob: file })
+  return id
+}
+
+export function getMedia(id: Id): Promise<MediaFile | undefined> {
+  return db.media.get(id)
+}
+
+export async function deleteMedia(id: Id): Promise<void> {
+  await db.media.delete(id)
+}
