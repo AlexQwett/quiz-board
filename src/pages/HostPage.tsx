@@ -19,8 +19,8 @@ const DISPLAY_WINDOW_NAME = 'quiz-board-display'
 function HostPage() {
   // The current game session (null = no game chosen).
   // Kept in localStorage: survives reloading or reopening the host window.
-  // v3: the question phase got the audio state.
-  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v3', null)
+  // v4: the question phase got the special-question state.
+  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v4', null)
   // The display reported that the browser blocked the sound (UI-only, not saved).
   const [audioBlocked, setAudioBlocked] = useState(false)
 

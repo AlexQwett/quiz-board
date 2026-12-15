@@ -8,13 +8,19 @@ import {
 import type { DisplayMessage } from '../sync/channel'
 import type { Content, GameSession } from '../types'
 import DisplayContent, { type AudioControl } from './DisplayContent'
+import Splash from './Splash'
+
+const SPECIAL_SPLASH = { auction: 'Аукціон!', transfer: 'Передача!' } as const
 
 interface DisplayQuestionProps {
   session: GameSession
   send: (message: DisplayMessage) => void
 }
 
-/** Open question on the whole screen; the answer appears when the host shows it. */
+/**
+ * Open question on the whole screen; the answer appears when the host shows it.
+ * A special question shows its splash until the host chooses who answers.
+ */
 function DisplayQuestion({ session, send }: DisplayQuestionProps) {
   const { phase } = session
   if (phase.type !== 'question') return null
@@ -23,6 +29,23 @@ function DisplayQuestion({ session, send }: DisplayQuestionProps) {
   const question = findQuestion(session, phase.questionId)
   const category = findCategoryOf(session, phase.questionId)
   if (!round || !question) return null
+
+  const value = questionValue(question, round)
+  const { special } = phase
+
+  if (special && !special.responder) {
+    return (
+      <Splash
+        title={SPECIAL_SPLASH[special.type]}
+        subtitle={`${category?.title ?? ''} · ${value}`}
+      />
+    )
+  }
+
+  const responder = special?.responder
+  const responderName = session.participants.find(
+    (p) => p.id === responder?.participantId,
+  )?.name
 
   // Only the content whose audio is active gets the player.
   const active = activeAudio(session)
@@ -38,7 +61,14 @@ function DisplayQuestion({ session, send }: DisplayQuestionProps) {
     <div className="flex h-full flex-col p-[3vh] text-center">
       <p className="mb-[2vh] text-[min(2.5vw,4vh)] font-semibold text-blue-200 uppercase">
         {category?.title} ·{' '}
-        <span className="text-yellow-400">{questionValue(question, round)}</span>
+        <span className="text-yellow-400">{responder ? responder.stake : value}</span>
+        {special && responderName && (
+          <span className="normal-case">
+            {' '}
+            · {special.type === 'auction' ? 'Аукціон' : 'Передача'}: відповідає{' '}
+            <span className="text-yellow-400">{responderName}</span>
+          </span>
+        )}
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">

@@ -58,12 +58,23 @@ export function isLastRound(session: GameSession): boolean {
 }
 
 /**
+ * Whether the open question is visible to players. A special question is
+ * hidden behind its splash until the host chooses who answers.
+ */
+export function isQuestionRevealed(session: GameSession): boolean {
+  const { phase } = session
+  if (phase.type !== 'question') return false
+  return phase.special === null || phase.special.responder !== null
+}
+
+/**
  * The audio the host currently controls: the answer's audio once the answer
- * is shown, otherwise the question's audio. Undefined if there is none.
+ * is shown, otherwise the question's audio. Undefined if there is none
+ * or the question is not revealed yet.
  */
 export function activeAudio(session: GameSession): AudioContent | undefined {
   const { phase } = session
-  if (phase.type !== 'question') return undefined
+  if (phase.type !== 'question' || !isQuestionRevealed(session)) return undefined
   const question = findQuestion(session, phase.questionId)
   if (!question) return undefined
   if (phase.answerShown && question.answer.type === 'audio') return question.answer
@@ -123,14 +134,16 @@ export function showBoard(session: GameSession): GameSession {
 }
 
 export function openQuestion(session: GameSession, questionId: Id): GameSession {
+  const question = findQuestion(session, questionId)
   if (
     session.paused ||
     session.phase.type !== 'board' ||
-    !findQuestion(session, questionId) ||
+    !question ||
     isPlayed(session, questionId)
   ) {
     return session
   }
+  const { specialType } = question
   return {
     ...session,
     phase: {
@@ -140,14 +153,46 @@ export function openQuestion(session: GameSession, questionId: Id): GameSession 
       results: [],
       // Audio starts only when the host presses "play".
       audio: { playing: false, playId: 0 },
+      special: specialType === 'normal' ? null : { type: specialType, responder: null },
     },
   }
 }
 
 /**
- * Correct: +value, the participant becomes active, no more answers accepted.
- * Wrong: -value, the question stays open; anyone (including the same participant)
- * can answer again, and each wrong answer costs -value again.
+ * Special question: the host chooses who answers (the auction winner with
+ * their bid, or whom the question is transferred to). This reveals the question.
+ * @param bid Auction only: the winner's bid, a whole number > 0 (no other limits).
+ */
+export function setResponder(session: GameSession, participantId: Id, bid?: number): GameSession {
+  const { phase } = session
+  if (session.paused || phase.type !== 'question' || !phase.special || phase.special.responder) {
+    return session
+  }
+  const round = currentRound(session)
+  const question = findQuestion(session, phase.questionId)
+  const participantExists = session.participants.some((p) => p.id === participantId)
+  if (!round || !question || !participantExists) return session
+
+  let stake: number
+  if (phase.special.type === 'auction') {
+    if (bid === undefined || !Number.isInteger(bid) || bid <= 0) return session
+    stake = bid
+  } else {
+    stake = questionValue(question, round)
+  }
+
+  return {
+    ...session,
+    phase: { ...phase, special: { ...phase.special, responder: { participantId, stake } } },
+  }
+}
+
+/**
+ * Normal question:
+ *   correct: +value, the participant becomes active, no more answers accepted;
+ *   wrong: -value, the question stays open; anyone (including the same participant)
+ *   can answer again, and each wrong answer costs -value again.
+ * Special question: only the chosen responder, only one attempt, +/- stake.
  */
 export function markAnswer(
   session: GameSession,
@@ -165,7 +210,16 @@ export function markAnswer(
     return session
   }
 
-  const value = questionValue(question, round)
+  let value: number
+  if (phase.special) {
+    const { responder } = phase.special
+    if (!responder || responder.participantId !== participantId || phase.results.length > 0) {
+      return session
+    }
+    value = responder.stake
+  } else {
+    value = questionValue(question, round)
+  }
   const result: AnswerResult = { participantId, correct, points: correct ? value : -value }
 
   return {
@@ -181,7 +235,7 @@ export function markAnswer(
 /** Shows the answer. Stops the sound; the answer's audio (if any) will start from the beginning. */
 export function showAnswer(session: GameSession): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question') return session
+  if (session.paused || phase.type !== 'question' || !isQuestionRevealed(session)) return session
   return {
     ...session,
     phase: {

@@ -117,6 +117,20 @@ export interface AudioState {
   playId: number
 }
 
+/**
+ * A special question (auction / transfer) being played.
+ * Until the host chooses who answers, the display shows a splash, not the question.
+ */
+export interface SpecialState {
+  type: Exclude<SpecialType, 'normal'>
+  /**
+   * Who answers and how many points are at stake:
+   * auction - the winner's bid (no multiplier); transfer - question value with multiplier.
+   * null = not chosen yet.
+   */
+  responder: { participantId: Id; stake: number } | null
+}
+
 /** What is happening in the game right now. */
 export type Phase =
   /** Adding participants; the game has not started. */
@@ -133,6 +147,8 @@ export type Phase =
       /** All answer attempts, in order. A participant may have several wrong ones; at most one correct, always last. */
       results: AnswerResult[]
       audio: AudioState
+      /** null for a normal question. */
+      special: SpecialState | null
     }
   /** The game is over; final scores. */
   | { type: 'finished' }
