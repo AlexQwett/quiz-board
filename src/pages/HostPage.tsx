@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { audioEnded, createSession, togglePause } from '../game/session'
+import { audioEnded, createSession, isPaused } from '../game/session'
 import { usePersistentState } from '../hooks/usePersistentState'
 import FinalScores from '../host/FinalScores'
 import GameSelect from '../host/GameSelect'
 import HostBoard from '../host/HostBoard'
 import HostScoreboard from '../host/HostScoreboard'
 import Lobby from '../host/Lobby'
+import PauseBar from '../host/PauseBar'
 import QuestionPanel from '../host/QuestionPanel'
 import RoundIntro from '../host/RoundIntro'
 import type { UpdateSession } from '../host/updateSession'
@@ -19,8 +20,8 @@ const DISPLAY_WINDOW_NAME = 'quiz-board-display'
 function HostPage() {
   // The current game session (null = no game chosen).
   // Kept in localStorage: survives reloading or reopening the host window.
-  // v5: the session got the display theme.
-  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v5', null)
+  // v6: paused (true/false) became pause (pause or smoke break).
+  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v6', null)
   // The display reported that the browser blocked the sound (UI-only, not saved).
   const [audioBlocked, setAudioBlocked] = useState(false)
 
@@ -78,10 +79,10 @@ function HostPage() {
         <div className="flex items-start gap-6">
           <div className="min-w-0 flex-1">
             {session.phase.type !== 'finished' && (
-              <PauseBar paused={session.paused} onToggle={() => update(togglePause)} />
+              <PauseBar session={session} update={update} />
             )}
             {/* During pause the game controls are dimmed and not clickable. */}
-            <div className={session.paused ? 'pointer-events-none opacity-40' : undefined}>
+            <div className={isPaused(session) ? 'pointer-events-none opacity-40' : undefined}>
               <PhaseView session={session} update={update} audioBlocked={audioBlocked} />
             </div>
           </div>
@@ -114,25 +115,6 @@ function PhaseView({ session, update, audioBlocked }: PhaseViewProps) {
     case 'lobby':
       return null
   }
-}
-
-function PauseBar({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
-  return (
-    <div
-      className={`mb-6 flex items-center justify-between rounded-lg px-4 py-2 ${
-        paused ? 'bg-orange-600' : 'bg-slate-800'
-      }`}
-    >
-      <span>{paused ? '⏸ Пауза — на екрані гри заставка «Пауза»' : 'Гра йде'}</span>
-      <button
-        type="button"
-        onClick={onToggle}
-        className="rounded-md bg-slate-900/40 px-3 py-1 font-semibold hover:bg-slate-900/60"
-      >
-        {paused ? '▶ Продовжити' : '⏸ Пауза'}
-      </button>
-    </div>
-  )
 }
 
 export default HostPage

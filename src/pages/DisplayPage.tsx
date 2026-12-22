@@ -2,6 +2,7 @@ import DisplayBoard from '../display/DisplayBoard'
 import DisplayFinal from '../display/DisplayFinal'
 import DisplayQuestion from '../display/DisplayQuestion'
 import DisplayScoreboard from '../display/DisplayScoreboard'
+import PauseSplash from '../display/PauseSplash'
 import Splash from '../display/Splash'
 import { ThemeBackground, ThemeTopStrip } from '../display/ThemeDecor'
 import { currentRound } from '../game/session'
@@ -32,11 +33,7 @@ function DisplayPage() {
           <ThemeTopStrip theme={theme} />
           <div className="relative min-h-0 flex-1">
             <PhaseView session={session} send={send} />
-            {session.paused && (
-              <div className="absolute inset-0 bg-stage-deep/95">
-                <Splash title="Пауза" />
-              </div>
-            )}
+            {session.pause && <PauseSplash pause={session.pause} />}
           </div>
           {showsScoreboard(session) && <DisplayScoreboard session={session} />}
         </div>

@@ -11,6 +11,7 @@ import type {
   GameSession,
   Id,
   Participant,
+  PauseState,
   Question,
   Round,
   ThemeId,
@@ -54,6 +55,11 @@ export function isRoundComplete(session: GameSession): boolean {
   )
 }
 
+/** Pause or smoke break: game actions are blocked. */
+export function isPaused(session: GameSession): boolean {
+  return session.pause !== null
+}
+
 export function isLastRound(session: GameSession): boolean {
   return session.roundIndex >= session.game.rounds.length - 1
 }
@@ -94,7 +100,7 @@ export function createSession(game: Game): GameSession {
     playedQuestionIds: [],
     activeParticipantId: null,
     phase: { type: 'lobby' },
-    paused: false,
+    pause: null,
     theme: 'classic',
   }
 }
@@ -137,14 +143,14 @@ export function startGame(session: GameSession): GameSession {
 
 /** From the round splash to the board. */
 export function showBoard(session: GameSession): GameSession {
-  if (session.paused || session.phase.type !== 'round-intro') return session
+  if (isPaused(session) || session.phase.type !== 'round-intro') return session
   return { ...session, phase: { type: 'board' } }
 }
 
 export function openQuestion(session: GameSession, questionId: Id): GameSession {
   const question = findQuestion(session, questionId)
   if (
-    session.paused ||
+    isPaused(session) ||
     session.phase.type !== 'board' ||
     !question ||
     isPlayed(session, questionId)
@@ -173,7 +179,7 @@ export function openQuestion(session: GameSession, questionId: Id): GameSession 
  */
 export function setResponder(session: GameSession, participantId: Id, bid?: number): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question' || !phase.special || phase.special.responder) {
+  if (isPaused(session) || phase.type !== 'question' || !phase.special || phase.special.responder) {
     return session
   }
   const round = currentRound(session)
@@ -208,7 +214,7 @@ export function markAnswer(
   correct: boolean,
 ): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question') return session
+  if (isPaused(session) || phase.type !== 'question') return session
 
   const round = currentRound(session)
   const question = findQuestion(session, phase.questionId)
@@ -243,7 +249,7 @@ export function markAnswer(
 /** Shows the answer. Stops the sound; the answer's audio (if any) will start from the beginning. */
 export function showAnswer(session: GameSession): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question' || !isQuestionRevealed(session)) return session
+  if (isPaused(session) || phase.type !== 'question' || !isQuestionRevealed(session)) return session
   return {
     ...session,
     phase: {
@@ -258,7 +264,7 @@ export function showAnswer(session: GameSession): GameSession {
 
 export function playAudio(session: GameSession): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question' || !activeAudio(session)) return session
+  if (isPaused(session) || phase.type !== 'question' || !activeAudio(session)) return session
   return { ...session, phase: { ...phase, audio: { ...phase.audio, playing: true } } }
 }
 
@@ -271,7 +277,7 @@ export function pauseAudio(session: GameSession): GameSession {
 /** Plays the audio again from the beginning. */
 export function restartAudio(session: GameSession): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question' || !activeAudio(session)) return session
+  if (isPaused(session) || phase.type !== 'question' || !activeAudio(session)) return session
   return {
     ...session,
     phase: { ...phase, audio: { playing: true, playId: phase.audio.playId + 1 } },
@@ -291,7 +297,7 @@ export function audioEnded(session: GameSession, playId: number): GameSession {
 /** Closes the question (even if nobody answered); its cell disappears from the board. */
 export function closeQuestion(session: GameSession): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question') return session
+  if (isPaused(session) || phase.type !== 'question') return session
   return {
     ...session,
     playedQuestionIds: [...session.playedQuestionIds, phase.questionId],
@@ -305,7 +311,7 @@ export function closeQuestion(session: GameSession): GameSession {
  */
 export function cancelQuestion(session: GameSession): GameSession {
   const { phase } = session
-  if (session.paused || phase.type !== 'question' || phase.results.length > 0) {
+  if (isPaused(session) || phase.type !== 'question' || phase.results.length > 0) {
     return session
   }
   return { ...session, phase: { type: 'board' } }
@@ -313,7 +319,7 @@ export function cancelQuestion(session: GameSession): GameSession {
 
 /** Next round's splash, or the final screen after the last round. */
 export function nextRound(session: GameSession): GameSession {
-  if (session.paused || session.phase.type !== 'board') return session
+  if (isPaused(session) || session.phase.type !== 'board') return session
   if (isLastRound(session)) {
     return { ...session, phase: { type: 'finished' } }
   }
@@ -322,12 +328,19 @@ export function nextRound(session: GameSession): GameSession {
 
 // ---------- Host controls, allowed at any time (also during pause) ----------
 
-/** Pausing the game also stops the sound. */
-export function togglePause(session: GameSession): GameSession {
+/**
+ * Stops the game with a "Пауза" or "Перекур" splash, or changes the picture
+ * of a running smoke break. Also stops the sound.
+ * The random picture is chosen by the caller, so this function stays pure.
+ */
+export function startPause(session: GameSession, pause: PauseState): GameSession {
   if (session.phase.type === 'lobby' || session.phase.type === 'finished') return session
-  const paused = !session.paused
-  const next = { ...session, paused }
-  return paused ? pauseAudio(next) : next
+  return pauseAudio({ ...session, pause })
+}
+
+/** The game goes on. */
+export function resume(session: GameSession): GameSession {
+  return { ...session, pause: null }
 }
 
 /** Manually choose who picks the next question (null = nobody highlighted). */

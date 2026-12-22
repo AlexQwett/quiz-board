@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMedia } from '../db'
-import type { Id } from '../types'
+import type { Id, MediaFile } from '../types'
 
 export type MediaUrlState =
   | { status: 'loading' }
@@ -15,15 +15,22 @@ interface Loaded {
 /**
  * Loads a media file from IndexedDB and gives a temporary `blob:` URL
  * for <img src> / <audio src>. The URL is released when it is no longer needed.
+ *
+ * @param load where to read the file from: game media by default,
+ *   or e.g. getBreakImage for smoke break pictures. Pass a stable function
+ *   (defined outside the component), not an inline arrow.
  */
-export function useMediaUrl(mediaId: Id): MediaUrlState {
+export function useMediaUrl(
+  mediaId: Id,
+  load: (id: Id) => Promise<MediaFile | undefined> = getMedia,
+): MediaUrlState {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
 
   useEffect(() => {
     let cancelled = false
     let url: string | null = null
 
-    getMedia(mediaId).then((file) => {
+    load(mediaId).then((file) => {
       if (cancelled) return
       if (file) {
         url = URL.createObjectURL(file.blob)
@@ -37,7 +44,7 @@ export function useMediaUrl(mediaId: Id): MediaUrlState {
       cancelled = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [mediaId])
+  }, [mediaId, load])
 
   // A result for a different (previous) mediaId means the new one is still loading.
   if (!loaded || loaded.mediaId !== mediaId) return { status: 'loading' }

@@ -1,8 +1,10 @@
 // Browser storage (IndexedDB via Dexie). See SPEC.md, section 2.
 //
-// Two tables:
-//   games - each game is stored whole, as one nested object;
-//   media - images and audio, referenced from games by `mediaId`.
+// Tables:
+//   games       - each game is stored whole, as one nested object;
+//   media       - images and audio, referenced from games by `mediaId`;
+//   breakImages - funny pictures for the "Перекур" splash, shared by all games
+//                 (a separate table, so cleanupUnusedMedia doesn't touch them).
 //
 // The rest of the app should use the functions below rather than `db` directly.
 
@@ -12,6 +14,7 @@ import type { Game, Id, MediaFile } from './types'
 export const db = new Dexie('quiz-board') as Dexie & {
   games: EntityTable<Game, 'id'>
   media: EntityTable<MediaFile, 'id'>
+  breakImages: EntityTable<MediaFile, 'id'>
 }
 
 // Schema: only the primary key ('id') and indexed fields are listed here,
@@ -19,6 +22,9 @@ export const db = new Dexie('quiz-board') as Dexie & {
 db.version(1).stores({
   games: 'id',
   media: 'id',
+})
+db.version(2).stores({
+  breakImages: 'id',
 })
 
 // ---------- Games ----------
@@ -79,6 +85,27 @@ export function getMedia(id: Id): Promise<MediaFile | undefined> {
 
 export async function deleteMedia(id: Id): Promise<void> {
   await db.media.delete(id)
+}
+
+// ---------- Smoke break pictures ----------
+
+export async function listBreakImages(): Promise<MediaFile[]> {
+  const images = await db.breakImages.toArray()
+  return images.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export async function addBreakImage(file: File): Promise<Id> {
+  const id = crypto.randomUUID()
+  await db.breakImages.put({ id, name: file.name, blob: file })
+  return id
+}
+
+export function getBreakImage(id: Id): Promise<MediaFile | undefined> {
+  return db.breakImages.get(id)
+}
+
+export async function deleteBreakImage(id: Id): Promise<void> {
+  await db.breakImages.delete(id)
 }
 
 // ---------- Cleanup ----------

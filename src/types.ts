@@ -153,6 +153,13 @@ export type Phase =
   /** The game is over; final scores. */
   | { type: 'finished' }
 
+/**
+ * The game is stopped; a splash covers the game screen.
+ * pause - "Пауза"; smoke-break - "Перекур" with a funny picture
+ * (imageId: a file from the breakImages table, null if there are none).
+ */
+export type PauseState = { type: 'pause' } | { type: 'smoke-break'; imageId: Id | null }
+
 /** Look of the game screen (colours and decorations). See src/themes.ts. */
 export type ThemeId = 'classic' | 'new-year'
 
@@ -167,8 +174,8 @@ export interface GameSession {
   /** Who chooses the next question (highlighted on the scoreboard). */
   activeParticipantId: Id | null
   phase: Phase
-  /** "Pause" screen shown over any phase. */
-  paused: boolean
+  /** Pause or smoke break shown over any phase; null = the game is running. */
+  pause: PauseState | null
   /** Look of the game screen; chosen in the lobby. */
   theme: ThemeId
 }

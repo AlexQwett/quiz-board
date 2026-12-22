@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { addParticipant, removeParticipant, setTheme, startGame } from '../game/session'
 import { THEMES } from '../themes'
+import BreakImages from './BreakImages'
 import type { GameSession } from '../types'
 import type { UpdateSession } from './updateSession'
 
@@ -101,6 +102,8 @@ function Lobby({ session, update }: LobbyProps) {
       {!noRounds && noParticipants && (
         <p className="mt-2 text-sm text-slate-400">Додай хоча б одного учасника.</p>
       )}
+
+      <BreakImages />
     </section>
   )
 }
