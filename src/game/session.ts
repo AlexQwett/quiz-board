@@ -13,6 +13,7 @@ import type {
   Participant,
   Question,
   Round,
+  ThemeId,
 } from '../types'
 
 // ---------- Queries ----------
@@ -94,7 +95,14 @@ export function createSession(game: Game): GameSession {
     activeParticipantId: null,
     phase: { type: 'lobby' },
     paused: false,
+    theme: 'classic',
   }
+}
+
+/** The theme of the game screen is chosen before the start. */
+export function setTheme(session: GameSession, theme: ThemeId): GameSession {
+  if (session.phase.type !== 'lobby') return session
+  return { ...session, theme }
 }
 
 /** Participants can be added only before the start. */

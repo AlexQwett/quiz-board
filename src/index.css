@@ -1,1 +1,63 @@
 @import "tailwindcss";
+
+/*
+ * Theme colours of the game screen (/display).
+ * Components use semantic classes like bg-stage-cell or text-stage-accent;
+ * each theme gives them its own values through the variables below.
+ * "inline" makes the classes read the variables where they are used,
+ * so a data-theme attribute on an element switches the colours inside it.
+ */
+@theme inline {
+  --color-stage-from: var(--stage-from); /* background gradient, top */
+  --color-stage-to: var(--stage-to); /* background gradient, bottom */
+  --color-stage-deep: var(--stage-deep); /* dark panels: categories, scoreboard, overlays */
+  --color-stage-cell: var(--stage-cell); /* board cells */
+  --color-stage-card: var(--stage-card); /* participant cards */
+  --color-stage-accent: var(--stage-accent); /* points, titles, highlights */
+  --color-stage-muted: var(--stage-muted); /* secondary text */
+  --color-stage-correct: var(--stage-correct); /* correct answer */
+  --color-stage-wrong: var(--stage-wrong); /* wrong answer */
+}
+
+:root,
+[data-theme="classic"] {
+  --stage-from: #1e40af;
+  --stage-to: #172554;
+  --stage-deep: #172554;
+  --stage-cell: #1d4ed8;
+  --stage-card: #1e40af;
+  --stage-accent: #facc15;
+  --stage-muted: #bfdbfe;
+  --stage-correct: #16a34a;
+  --stage-wrong: #b91c1c;
+}
+
+/* Pine green and Christmas red with gold; correct is a brighter green than the cards. */
+[data-theme="new-year"] {
+  --stage-from: #14532d;
+  --stage-to: #052e16;
+  --stage-deep: #031d0e;
+  --stage-cell: #991b1b;
+  --stage-card: #14532d;
+  --stage-accent: #fcd34d;
+  --stage-muted: #dcfce7;
+  --stage-correct: #22c55e;
+  --stage-wrong: #dc2626;
+}
+
+/* ---------- Decorations (src/display/ThemeDecor.tsx) ---------- */
+
+@keyframes snow-fall {
+  from {
+    transform: translate(0, -10vh);
+  }
+  to {
+    transform: translate(4vw, 110vh);
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}

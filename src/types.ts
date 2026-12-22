@@ -153,6 +153,9 @@ export type Phase =
   /** The game is over; final scores. */
   | { type: 'finished' }
 
+/** Look of the game screen (colours and decorations). See src/themes.ts. */
+export type ThemeId = 'classic' | 'new-year'
+
 export interface GameSession {
   /** Copy of the game taken at the start: editing the game later does not affect it. */
   game: Game
@@ -166,4 +169,6 @@ export interface GameSession {
   phase: Phase
   /** "Pause" screen shown over any phase. */
   paused: boolean
+  /** Look of the game screen; chosen in the lobby. */
+  theme: ThemeId
 }

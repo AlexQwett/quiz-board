@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { addParticipant, removeParticipant, startGame } from '../game/session'
+import { addParticipant, removeParticipant, setTheme, startGame } from '../game/session'
+import { THEMES } from '../themes'
 import type { GameSession } from '../types'
 import type { UpdateSession } from './updateSession'
 
@@ -26,6 +27,25 @@ function Lobby({ session, update }: LobbyProps) {
     <section className="max-w-xl">
       <h2 className="mb-1 text-2xl font-semibold">{session.game.title || 'Без назви'}</h2>
       <p className="mb-6 text-slate-400">Раундів: {session.game.rounds.length}</p>
+
+      <h3 className="mb-2 font-semibold text-slate-300">Тема екрана гри</h3>
+      <div className="mb-6 flex gap-2">
+        {THEMES.map((theme) => (
+          <button
+            key={theme.id}
+            type="button"
+            onClick={() => update((s) => setTheme(s, theme.id))}
+            aria-pressed={session.theme === theme.id}
+            className={`rounded-md px-4 py-2 font-semibold ${
+              session.theme === theme.id
+                ? 'bg-yellow-500 text-slate-900'
+                : 'bg-slate-700 hover:bg-slate-600'
+            }`}
+          >
+            {theme.label}
+          </button>
+        ))}
+      </div>
 
       <h3 className="mb-2 font-semibold text-slate-300">Учасники (гравці або команди)</h3>
 

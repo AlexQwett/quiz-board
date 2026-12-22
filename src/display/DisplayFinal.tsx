@@ -6,7 +6,7 @@ function DisplayFinal({ session }: { session: GameSession }) {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[2vh] p-[4vh]">
-      <h1 className="mb-[2vh] text-[min(7vw,11vh)] font-extrabold text-yellow-400">
+      <h1 className="mb-[2vh] text-[min(7vw,11vh)] font-extrabold text-stage-accent">
         Підсумки гри
       </h1>
       <ol className="w-full max-w-[70vw] space-y-[1.5vh]">
@@ -14,7 +14,7 @@ function DisplayFinal({ session }: { session: GameSession }) {
           <li
             key={p.id}
             className={`flex justify-between rounded-xl px-[2vw] py-[1.5vh] text-[min(3.5vw,6vh)] font-bold ${
-              index === 0 ? 'bg-yellow-400 text-blue-950' : 'bg-blue-800 text-white'
+              index === 0 ? 'bg-stage-accent text-stage-deep' : 'bg-stage-card text-white'
             }`}
           >
             <span className="truncate">

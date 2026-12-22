@@ -3,6 +3,7 @@ import DisplayFinal from '../display/DisplayFinal'
 import DisplayQuestion from '../display/DisplayQuestion'
 import DisplayScoreboard from '../display/DisplayScoreboard'
 import Splash from '../display/Splash'
+import { ThemeBackground, ThemeTopStrip } from '../display/ThemeDecor'
 import { currentRound } from '../game/session'
 import { useDisplaySync } from '../sync/useSync'
 import type { DisplayMessage } from '../sync/channel'
@@ -11,24 +12,34 @@ import type { GameSession } from '../types'
 /** The game screen for players: only shows what the host sends. */
 function DisplayPage() {
   const { state: session, send } = useDisplaySync()
+  const theme = session?.theme ?? 'classic'
 
   return (
     // Fixed to the window size: nothing scrolls on the shared screen.
-    <main className="flex h-screen flex-col overflow-hidden bg-gradient-to-b from-blue-800 to-blue-950 select-none">
+    // data-theme switches the stage-* colours (see src/index.css).
+    <main
+      data-theme={theme}
+      className="relative flex h-screen flex-col overflow-hidden bg-gradient-to-b from-stage-from to-stage-to select-none"
+    >
+      <ThemeBackground theme={theme} />
       {session === null ? (
-        <Splash title="Quiz Board" subtitle="Очікуємо початку гри…" />
+        <div className="relative flex-1">
+          <Splash title="Quiz Board" subtitle="Очікуємо початку гри…" />
+        </div>
       ) : (
-        <>
+        // relative: the content is drawn above the theme background (snow).
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <ThemeTopStrip theme={theme} />
           <div className="relative min-h-0 flex-1">
             <PhaseView session={session} send={send} />
             {session.paused && (
-              <div className="absolute inset-0 bg-blue-950/95">
+              <div className="absolute inset-0 bg-stage-deep/95">
                 <Splash title="Пауза" />
               </div>
             )}
           </div>
           {showsScoreboard(session) && <DisplayScoreboard session={session} />}
-        </>
+        </div>
       )}
     </main>
   )
@@ -70,13 +81,13 @@ function PhaseView({ session, send }: PhaseViewProps) {
 function Lobby({ session }: { session: GameSession }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[4vh] p-[4vh] text-center">
-      <h1 className="text-[min(8vw,12vh)] font-extrabold text-yellow-400">{session.game.title}</h1>
+      <h1 className="text-[min(8vw,12vh)] font-extrabold text-stage-accent">{session.game.title}</h1>
       {session.participants.length > 0 && (
         <ul className="flex flex-wrap justify-center gap-[1.5vw]">
           {session.participants.map((p) => (
             <li
               key={p.id}
-              className="rounded-xl bg-blue-700 px-[2vw] py-[1.5vh] text-[min(3vw,5vh)] font-semibold text-white"
+              className="rounded-xl bg-stage-cell px-[2vw] py-[1.5vh] text-[min(3vw,5vh)] font-semibold text-white"
             >
               {p.name}
             </li>

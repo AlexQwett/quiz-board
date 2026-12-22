@@ -18,7 +18,7 @@ function DisplayBoard({ session }: { session: GameSession }) {
     >
       {round.categories.map((category) => (
         <div key={category.id} className="contents">
-          <div className="flex items-center rounded-md bg-blue-950/60 px-[1.5vw] text-[min(2.4vw,4vh)] leading-tight font-bold text-white uppercase">
+          <div className="flex items-center rounded-md bg-stage-deep/60 px-[1.5vw] text-[min(2.4vw,4vh)] leading-tight font-bold text-white uppercase">
             {category.title}
           </div>
           {Array.from({ length: columns }, (_, i) => {
@@ -28,11 +28,11 @@ function DisplayBoard({ session }: { session: GameSession }) {
               <div
                 key={question?.id ?? i}
                 className={`flex items-center justify-center rounded-md ${
-                  visible ? 'bg-blue-700 shadow-inner' : 'bg-blue-950/30'
+                  visible ? 'bg-stage-cell shadow-inner' : 'bg-stage-deep/30'
                 }`}
               >
                 {visible && (
-                  <span className="text-[min(4vw,7vh)] font-extrabold text-yellow-400 drop-shadow">
+                  <span className="text-[min(4vw,7vh)] font-extrabold text-stage-accent drop-shadow">
                     {questionValue(question, round)}
                   </span>
                 )}

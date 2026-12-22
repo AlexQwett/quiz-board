@@ -59,14 +59,14 @@ function DisplayQuestion({ session, send }: DisplayQuestionProps) {
 
   return (
     <div className="flex h-full flex-col p-[3vh] text-center">
-      <p className="mb-[2vh] text-[min(2.5vw,4vh)] font-semibold text-blue-200 uppercase">
+      <p className="mb-[2vh] text-[min(2.5vw,4vh)] font-semibold text-stage-muted uppercase">
         {category?.title} ·{' '}
-        <span className="text-yellow-400">{responder ? responder.stake : value}</span>
+        <span className="text-stage-accent">{responder ? responder.stake : value}</span>
         {special && responderName && (
           <span className="normal-case">
             {' '}
             · {special.type === 'auction' ? 'Аукціон' : 'Передача'}: відповідає{' '}
-            <span className="text-yellow-400">{responderName}</span>
+            <span className="text-stage-accent">{responderName}</span>
           </span>
         )}
       </p>
@@ -76,8 +76,8 @@ function DisplayQuestion({ session, send }: DisplayQuestionProps) {
       </div>
 
       {phase.answerShown && (
-        <div className="mt-[2vh] flex max-h-[50%] min-h-0 flex-col items-center rounded-xl border-4 border-yellow-400 bg-blue-950/70 p-[2vh]">
-          <p className="mb-[1vh] text-[min(2vw,3.5vh)] font-semibold text-yellow-400 uppercase">
+        <div className="mt-[2vh] flex max-h-[50%] min-h-0 flex-col items-center rounded-xl border-4 border-stage-accent bg-stage-deep/70 p-[2vh]">
+          <p className="mb-[1vh] text-[min(2vw,3.5vh)] font-semibold text-stage-accent uppercase">
             Відповідь
           </p>
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
