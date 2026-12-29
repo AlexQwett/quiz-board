@@ -3,6 +3,7 @@ import DisplayBoard from '../display/DisplayBoard'
 import DisplayFinal from '../display/DisplayFinal'
 import DisplayQuestion from '../display/DisplayQuestion'
 import DisplayScoreboard from '../display/DisplayScoreboard'
+import IntroStep from '../display/IntroStep'
 import PauseSplash from '../display/PauseSplash'
 import Splash from '../display/Splash'
 import { ThemeBackground, ThemeTopStrip } from '../display/ThemeDecor'
@@ -63,18 +64,23 @@ function PhaseView({ session, send }: PhaseViewProps) {
       const category = categoryIndex === null ? undefined : round?.categories[categoryIndex]
       if (round && category && categoryIndex !== null) {
         return (
-          <CategoryIntro
-            title={category.title}
-            number={categoryIndex + 1}
-            total={round.categories.length}
-          />
+          // key: a new step is a new element, so its animation plays again.
+          <IntroStep key={category.id}>
+            <CategoryIntro
+              title={category.title}
+              number={categoryIndex + 1}
+              total={round.categories.length}
+            />
+          </IntroStep>
         )
       }
       return (
-        <Splash
-          title={round?.title || `Раунд ${session.roundIndex + 1}`}
-          subtitle={round && round.multiplier !== 1 ? `Бали ×${round.multiplier}` : undefined}
-        />
+        <IntroStep key="round-title">
+          <Splash
+            title={round?.title || `Раунд ${session.roundIndex + 1}`}
+            subtitle={round && round.multiplier !== 1 ? `Бали ×${round.multiplier}` : undefined}
+          />
+        </IntroStep>
       )
     }
     case 'board':

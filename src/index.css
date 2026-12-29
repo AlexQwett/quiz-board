@@ -45,6 +45,19 @@
   --stage-wrong: #dc2626;
 }
 
+/* ---------- Round intro (src/display/IntroStep.tsx) ---------- */
+
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(6vh) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* ---------- Decorations (src/display/ThemeDecor.tsx) ---------- */
 
 @keyframes snow-fall {
