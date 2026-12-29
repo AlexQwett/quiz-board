@@ -20,8 +20,8 @@ const DISPLAY_WINDOW_NAME = 'quiz-board-display'
 function HostPage() {
   // The current game session (null = no game chosen).
   // Kept in localStorage: survives reloading or reopening the host window.
-  // v6: paused (true/false) became pause (pause or smoke break).
-  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v6', null)
+  // v7: round-intro got categoryIndex (categories are presented one by one).
+  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v7', null)
   // The display reported that the browser blocked the sound (UI-only, not saved).
   const [audioBlocked, setAudioBlocked] = useState(false)
 

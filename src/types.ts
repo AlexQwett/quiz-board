@@ -135,8 +135,11 @@ export interface SpecialState {
 export type Phase =
   /** Adding participants; the game has not started. */
   | { type: 'lobby' }
-  /** Splash screen with the current round title. */
-  | { type: 'round-intro' }
+  /**
+   * Presentation of the round: its title (categoryIndex: null), then its
+   * categories one by one (categoryIndex: position in round.categories).
+   */
+  | { type: 'round-intro'; categoryIndex: number | null }
   /** The board of the current round; a question is being chosen. */
   | { type: 'board' }
   /** A question is open. */

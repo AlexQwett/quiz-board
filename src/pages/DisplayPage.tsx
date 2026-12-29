@@ -1,3 +1,4 @@
+import CategoryIntro from '../display/CategoryIntro'
 import DisplayBoard from '../display/DisplayBoard'
 import DisplayFinal from '../display/DisplayFinal'
 import DisplayQuestion from '../display/DisplayQuestion'
@@ -58,6 +59,17 @@ function PhaseView({ session, send }: PhaseViewProps) {
       return <Lobby session={session} />
     case 'round-intro': {
       const round = currentRound(session)
+      const { categoryIndex } = session.phase
+      const category = categoryIndex === null ? undefined : round?.categories[categoryIndex]
+      if (round && category && categoryIndex !== null) {
+        return (
+          <CategoryIntro
+            title={category.title}
+            number={categoryIndex + 1}
+            total={round.categories.length}
+          />
+        )
+      }
       return (
         <Splash
           title={round?.title || `Раунд ${session.roundIndex + 1}`}

@@ -136,12 +136,22 @@ export function startGame(session: GameSession): GameSession {
   ) {
     return session
   }
-  return { ...session, roundIndex: 0, phase: { type: 'round-intro' } }
+  return { ...session, roundIndex: 0, phase: { type: 'round-intro', categoryIndex: null } }
 }
 
 // ---------- Playing ----------
 
-/** From the round splash to the board. */
+/** Next step of the round intro: round title -> each category -> board. */
+export function advanceIntro(session: GameSession): GameSession {
+  const { phase } = session
+  if (isPaused(session) || phase.type !== 'round-intro') return session
+  const nextIndex = phase.categoryIndex === null ? 0 : phase.categoryIndex + 1
+  const categoryCount = currentRound(session)?.categories.length ?? 0
+  if (nextIndex >= categoryCount) return showBoard(session)
+  return { ...session, phase: { type: 'round-intro', categoryIndex: nextIndex } }
+}
+
+/** From the round intro to the board, skipping the remaining categories. */
 export function showBoard(session: GameSession): GameSession {
   if (isPaused(session) || session.phase.type !== 'round-intro') return session
   return { ...session, phase: { type: 'board' } }
@@ -323,7 +333,7 @@ export function nextRound(session: GameSession): GameSession {
   if (isLastRound(session)) {
     return { ...session, phase: { type: 'finished' } }
   }
-  return { ...session, roundIndex: session.roundIndex + 1, phase: { type: 'round-intro' } }
+  return { ...session, roundIndex: session.roundIndex + 1, phase: { type: 'round-intro', categoryIndex: null } }
 }
 
 // ---------- Host controls, allowed at any time (also during pause) ----------
