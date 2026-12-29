@@ -54,6 +54,7 @@ function QuestionEditor({ question, onChange, onDelete, onMoveUp, onMoveDown }: 
         <ContentEditor
           label="Питання"
           content={question.question}
+          allowFrame
           onChange={(content) => onChange({ ...question, question: content })}
         />
         <ContentEditor

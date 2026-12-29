@@ -10,8 +10,12 @@ import type { Content, Game, Id, MediaFile } from '../types'
 import { isGame } from './validateGame'
 
 const FORMAT = 'quiz-board'
-/** Increase when the archive or game format changes (and handle old versions on import). */
-const VERSION = 1
+/**
+ * Increase when the archive or game format changes (and handle old versions on import).
+ * 2: added 'frame' questions. Version 1 files need no conversion.
+ */
+const VERSION = 2
+const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2]
 const MANIFEST_NAME = 'game.json'
 
 interface MediaEntry {
@@ -86,7 +90,7 @@ function isMediaEntry(value: unknown): value is MediaEntry {
 
 /** Replaces media ids in a question/answer according to `idMap`. */
 function remapContent(content: Content, idMap: Map<Id, Id>): Content {
-  if (content.type === 'text') return content
+  if (!('mediaId' in content)) return content
   return { ...content, mediaId: idMap.get(content.mediaId) ?? content.mediaId }
 }
 
@@ -118,7 +122,7 @@ export async function parseArchive(file: Blob): Promise<{ game: Game; media: Med
   }
   const m = manifest as Record<string, unknown>
   if (m.format !== FORMAT) throw new ArchiveError('Це не гра Quiz Board.')
-  if (m.version !== VERSION) {
+  if (!SUPPORTED_VERSIONS.includes(m.version)) {
     throw new ArchiveError(`Непідтримувана версія файлу: ${String(m.version)}.`)
   }
   if (!isGame(m.game)) throw new ArchiveError('Дані гри пошкоджено або неповні.')

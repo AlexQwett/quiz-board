@@ -61,8 +61,8 @@ export function collectMediaIds(game: Game): Id[] {
     for (const category of round.categories) {
       for (const question of category.questions) {
         for (const content of [question.question, question.answer]) {
-          // After this check TypeScript knows `content` is image or audio.
-          if (content.type !== 'text') ids.push(content.mediaId)
+          // Only images and audio have a file.
+          if ('mediaId' in content) ids.push(content.mediaId)
         }
       }
     }

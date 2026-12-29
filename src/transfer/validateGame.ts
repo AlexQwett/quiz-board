@@ -32,6 +32,7 @@ export function isContent(value: unknown): value is Content {
   if (value.type === 'image' || value.type === 'audio') {
     return isString(value.mediaId) && isOptionalString(value.text)
   }
+  if (value.type === 'frame') return isOptionalString(value.text)
   return false
 }
 
@@ -42,7 +43,8 @@ export function isQuestion(value: unknown): value is Question {
     isFiniteNumber(value.points) &&
     SPECIAL_TYPES.includes(value.specialType as SpecialType) &&
     isContent(value.question) &&
-    isContent(value.answer)
+    isContent(value.answer) &&
+    value.answer.type !== 'frame' // the frame is added during the game: questions only
   )
 }
 

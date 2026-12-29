@@ -1,4 +1,5 @@
 import { useMediaUrl } from '../media/useMediaUrl'
+import { DEFAULT_FRAME_PROMPT } from '../framePrompt'
 import type { Content, Id } from '../types'
 
 /**
@@ -8,6 +9,10 @@ import type { Content, Id } from '../types'
 function ContentSummary({ content }: { content: Content }) {
   if (content.type === 'text') {
     return <p className="text-xl whitespace-pre-wrap">{content.text || '—'}</p>
+  }
+
+  if (content.type === 'frame') {
+    return <p className="text-xl whitespace-pre-wrap">🎬 {content.text || DEFAULT_FRAME_PROMPT}</p>
   }
 
   return (

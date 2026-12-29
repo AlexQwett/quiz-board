@@ -3,12 +3,13 @@ import { saveMedia } from '../db'
 import { useMediaUrl } from '../media/useMediaUrl'
 import type { Content, ContentType, Id } from '../types'
 
-type MediaType = Exclude<ContentType, 'text'>
+type MediaType = 'image' | 'audio'
 
 const TYPE_LABELS: Record<ContentType, string> = {
   text: 'Текст',
   image: 'Картинка',
   audio: 'Аудіо',
+  frame: 'Кадр із фільму',
 }
 
 const CONTENT_TYPES = Object.keys(TYPE_LABELS) as ContentType[]
@@ -18,15 +19,17 @@ interface ContentEditorProps {
   label: string
   content: Content
   onChange: (content: Content) => void
+  /** Offer the "movie frame" type (questions only). */
+  allowFrame?: boolean
 }
 
-/** Text of a text content, or the caption of an image/audio. */
+/** Text of a text content, the caption of an image/audio, or the prompt of a frame. */
 function textOf(content: Content): string {
   return content.text ?? ''
 }
 
-/** Editor for a question or an answer: text, image or audio. */
-function ContentEditor({ label, content, onChange }: ContentEditorProps) {
+/** Editor for a question or an answer: text, image, audio or a movie frame. */
+function ContentEditor({ label, content, onChange, allowFrame = false }: ContentEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   // Which media type the open file dialog is for.
   const pickingTypeRef = useRef<MediaType>('image')
@@ -69,6 +72,8 @@ function ContentEditor({ label, content, onChange }: ContentEditorProps) {
     if (type === 'text') {
       // The caption becomes the text; the old file is removed later by cleanup.
       onChange({ type: 'text', text: textOf(content) })
+    } else if (type === 'frame') {
+      onChange({ type: 'frame', text: textOf(content) || undefined })
     } else {
       pickFile(type)
     }
@@ -79,7 +84,7 @@ function ContentEditor({ label, content, onChange }: ContentEditorProps) {
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-500 uppercase">{label}</span>
         <div className="flex overflow-hidden rounded-md border border-slate-300 text-xs">
-          {CONTENT_TYPES.map((type) => (
+          {CONTENT_TYPES.filter((type) => type !== 'frame' || allowFrame).map((type) => (
             <button
               key={type}
               type="button"
@@ -105,6 +110,20 @@ function ContentEditor({ label, content, onChange }: ContentEditorProps) {
           aria-label={label}
           className="w-full resize-y rounded-md border border-slate-300 px-2 py-1 text-slate-800 focus:border-blue-500 focus:outline-none"
         />
+      ) : content.type === 'frame' ? (
+        <div>
+          <textarea
+            value={textOf(content)}
+            onChange={(e) => onChange({ type: 'frame', text: e.target.value || undefined })}
+            rows={2}
+            placeholder="Підказка, напр.: Назвіть таймінг від 0:00 до 1:52:00"
+            aria-label={`${label}: підказка`}
+            className="w-full resize-y rounded-md border border-slate-300 px-2 py-1 text-slate-800 focus:border-blue-500 focus:outline-none"
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            🎬 Кадр додаси на пульті під час гри, коли гравець назве таймінг.
+          </p>
+        </div>
       ) : (
         <div className="space-y-2 rounded-md border border-slate-300 p-2">
           <MediaPreview type={content.type} mediaId={content.mediaId} />

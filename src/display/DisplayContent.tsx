@@ -1,3 +1,4 @@
+import { DEFAULT_FRAME_PROMPT } from '../framePrompt'
 import { useMediaUrl } from '../media/useMediaUrl'
 import type { AudioStatus } from '../sync/channel'
 import type { AudioState, Content, Id } from '../types'
@@ -16,10 +17,10 @@ interface DisplayContentProps {
 
 /** A question or an answer on the game screen. */
 function DisplayContent({ content, audio }: DisplayContentProps) {
-  if (content.type === 'text') {
+  if (content.type === 'text' || content.type === 'frame') {
     return (
       <p className="text-[min(5vw,8vh)] leading-snug font-bold whitespace-pre-wrap text-white">
-        {content.text}
+        {content.type === 'frame' ? content.text || DEFAULT_FRAME_PROMPT : content.text}
       </p>
     )
   }

@@ -9,7 +9,7 @@ export type Id = string
 
 // ---------- Content of a question or an answer ----------
 
-export type ContentType = 'text' | 'image' | 'audio'
+export type ContentType = 'text' | 'image' | 'audio' | 'frame'
 
 export interface TextContent {
   type: 'text'
@@ -31,11 +31,21 @@ export interface AudioContent {
 }
 
 /**
+ * A movie frame added by the host during the game: a player names a time,
+ * the host pastes a screenshot of the movie at that time. Questions only.
+ */
+export interface FrameContent {
+  type: 'frame'
+  /** Optional prompt, e.g. "Назвіть таймінг від 0:00 до 1:52:00". */
+  text?: string
+}
+
+/**
  * What is shown as a question or as an answer.
  * The `type` field tells which variant it is, so TypeScript knows
  * that e.g. an image always has a `mediaId`.
  */
-export type Content = TextContent | ImageContent | AudioContent
+export type Content = TextContent | ImageContent | AudioContent | FrameContent
 
 // ---------- Game structure ----------
 
