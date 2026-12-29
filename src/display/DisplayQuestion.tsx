@@ -8,6 +8,7 @@ import {
 import type { DisplayMessage } from '../sync/channel'
 import type { Content, GameSession } from '../types'
 import DisplayContent, { type AudioControl } from './DisplayContent'
+import DisplayFrame from './DisplayFrame'
 import Splash from './Splash'
 
 const SPECIAL_SPLASH = { auction: 'Аукціон!', transfer: 'Передача!' } as const
@@ -72,7 +73,11 @@ function DisplayQuestion({ session, send }: DisplayQuestionProps) {
       </p>
 
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-        <DisplayContent content={question.question} audio={audioFor(question.question)} />
+        {question.question.type === 'frame' ? (
+          <DisplayFrame session={session} content={question.question} frameId={phase.frameId} />
+        ) : (
+          <DisplayContent content={question.question} audio={audioFor(question.question)} />
+        )}
       </div>
 
       {phase.answerShown && (

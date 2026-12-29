@@ -12,6 +12,7 @@ import {
 import type { GameSession } from '../types'
 import AudioControls from './AudioControls'
 import ContentSummary from './ContentSummary'
+import FramePanel from './FramePanel'
 import ResponderSetup from './ResponderSetup'
 import { SPECIAL_MARKS, SPECIAL_NAMES } from './specialMarks'
 import type { UpdateSession } from './updateSession'
@@ -70,6 +71,10 @@ function QuestionPanel({ session, update, audioBlocked }: QuestionPanelProps) {
         <h3 className="mb-2 text-sm font-medium text-slate-400 uppercase">Питання</h3>
         <ContentSummary content={question.question} />
       </div>
+
+      {question.question.type === 'frame' && revealed && (
+        <FramePanel session={session} frameId={phase.frameId} update={update} />
+      )}
 
       <div className="rounded-lg border border-green-700 bg-slate-800 p-4">
         <h3 className="mb-2 text-sm font-medium text-green-400 uppercase">

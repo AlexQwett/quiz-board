@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { deleteOtherFrames } from '../db'
 import { audioEnded, createSession, isPaused } from '../game/session'
 import { usePersistentState } from '../hooks/usePersistentState'
 import FinalScores from '../host/FinalScores'
@@ -20,8 +21,8 @@ const DISPLAY_WINDOW_NAME = 'quiz-board-display'
 function HostPage() {
   // The current game session (null = no game chosen).
   // Kept in localStorage: survives reloading or reopening the host window.
-  // v7: round-intro got categoryIndex (categories are presented one by one).
-  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v7', null)
+  // v8: question got frameId (movie frame added during the game).
+  const [session, setSession] = usePersistentState<SyncState>('quiz-board:host-state:v8', null)
   // The display reported that the browser blocked the sound (UI-only, not saved).
   const [audioBlocked, setAudioBlocked] = useState(false)
 
@@ -39,6 +40,12 @@ function HostPage() {
   }
 
   useHostSync(session, handleDisplayMessage)
+
+  // Frames are temporary: once one is replaced or its question is closed, delete it.
+  const frameId = session?.phase.type === 'question' ? session.phase.frameId : null
+  useEffect(() => {
+    deleteOtherFrames(frameId).catch((e) => console.error('Failed to delete old frames', e))
+  }, [frameId])
 
   function handleEndGame() {
     const finished = session?.phase.type === 'finished'

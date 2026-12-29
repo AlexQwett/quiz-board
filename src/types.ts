@@ -162,6 +162,8 @@ export type Phase =
       audio: AudioState
       /** null for a normal question. */
       special: SpecialState | null
+      /** Movie frame shown to players (a file from the frames table); null = not shown yet. */
+      frameId: Id | null
     }
   /** The game is over; final scores. */
   | { type: 'finished' }

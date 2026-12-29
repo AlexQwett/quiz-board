@@ -89,6 +89,17 @@ export function activeAudio(session: GameSession): AudioContent | undefined {
   return undefined
 }
 
+/**
+ * Who names the time in the movie: the chosen responder of a special question,
+ * otherwise the active participant. Undefined if nobody is chosen.
+ */
+export function timingChooser(session: GameSession): Participant | undefined {
+  const { phase } = session
+  const responder = phase.type === 'question' ? phase.special?.responder : null
+  const id = responder?.participantId ?? session.activeParticipantId
+  return session.participants.find((p) => p.id === id)
+}
+
 // ---------- Setup (lobby) ----------
 
 /** New session in the lobby. The game is copied, so later edits don't affect it. */
@@ -178,6 +189,7 @@ export function openQuestion(session: GameSession, questionId: Id): GameSession 
       // Audio starts only when the host presses "play".
       audio: { playing: false, playId: 0 },
       special: specialType === 'normal' ? null : { type: specialType, responder: null },
+      frameId: null,
     },
   }
 }
@@ -268,6 +280,14 @@ export function showAnswer(session: GameSession): GameSession {
       audio: { playing: false, playId: phase.audio.playId + 1 },
     },
   }
+}
+
+/** Shows a movie frame to players, or replaces the one already shown. */
+export function showFrame(session: GameSession, frameId: Id): GameSession {
+  const { phase } = session
+  if (isPaused(session) || phase.type !== 'question' || !isQuestionRevealed(session)) return session
+  if (findQuestion(session, phase.questionId)?.question.type !== 'frame') return session
+  return { ...session, phase: { ...phase, frameId } }
 }
 
 // ---------- Audio ----------

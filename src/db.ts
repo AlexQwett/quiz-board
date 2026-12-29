@@ -5,6 +5,7 @@
 //   media       - images and audio, referenced from games by `mediaId`;
 //   breakImages - funny pictures for the "Перекур" splash, shared by all games
 //                 (a separate table, so cleanupUnusedMedia doesn't touch them).
+//   frames      - the movie frame shown in the current game; temporary, never exported.
 //
 // The rest of the app should use the functions below rather than `db` directly.
 
@@ -15,6 +16,7 @@ export const db = new Dexie('quiz-board') as Dexie & {
   games: EntityTable<Game, 'id'>
   media: EntityTable<MediaFile, 'id'>
   breakImages: EntityTable<MediaFile, 'id'>
+  frames: EntityTable<MediaFile, 'id'>
 }
 
 // Schema: only the primary key ('id') and indexed fields are listed here,
@@ -25,6 +27,9 @@ db.version(1).stores({
 })
 db.version(2).stores({
   breakImages: 'id',
+})
+db.version(3).stores({
+  frames: 'id',
 })
 
 // ---------- Games ----------
@@ -106,6 +111,23 @@ export function getBreakImage(id: Id): Promise<MediaFile | undefined> {
 
 export async function deleteBreakImage(id: Id): Promise<void> {
   await db.breakImages.delete(id)
+}
+
+// ---------- Movie frames (added during the game) ----------
+
+export async function addFrame(file: File): Promise<Id> {
+  const id = crypto.randomUUID()
+  await db.frames.put({ id, name: file.name, blob: file })
+  return id
+}
+
+export function getFrame(id: Id): Promise<MediaFile | undefined> {
+  return db.frames.get(id)
+}
+
+/** Deletes all frames except the one shown now (null = delete all). */
+export async function deleteOtherFrames(currentId: Id | null): Promise<void> {
+  await db.frames.filter((frame) => frame.id !== currentId).delete()
 }
 
 // ---------- Cleanup ----------
