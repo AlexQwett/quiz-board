@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { deleteOtherFrames } from '../db'
 import { audioEnded, createSession, isPaused } from '../game/session'
 import { usePersistentState } from '../hooks/usePersistentState'
+import FinalPanel from '../host/FinalPanel'
 import FinalScores from '../host/FinalScores'
 import GameSelect from '../host/GameSelect'
 import HostBoard from '../host/HostBoard'
@@ -119,7 +120,8 @@ function PhaseView({ session, update, audioBlocked }: PhaseViewProps) {
       return <QuestionPanel session={session} update={update} audioBlocked={audioBlocked} />
     case 'finished':
       return <FinalScores session={session} />
-    case 'final': // its panel comes in the next step; the phase is not reachable yet
+    case 'final':
+      return <FinalPanel session={session} update={update} audioBlocked={audioBlocked} />
     case 'lobby':
       return null
   }

@@ -370,10 +370,11 @@ export function cancelQuestion(session: GameSession): GameSession {
   return { ...session, phase: { type: 'board' } }
 }
 
-/** Next round's splash, or the final screen after the last round. */
+/** Next round's splash; after the last round - the final, or the final screen if there is none. */
 export function nextRound(session: GameSession): GameSession {
   if (isPaused(session) || session.phase.type !== 'board') return session
   if (isLastRound(session)) {
+    if (hasFinal(session)) return startFinal(session)
     return { ...session, phase: { type: 'finished' } }
   }
   return { ...session, roundIndex: session.roundIndex + 1, phase: { type: 'round-intro', categoryIndex: null } }

@@ -1,4 +1,4 @@
-import { activeAudio, findQuestion, pauseAudio, playAudio, restartAudio } from '../game/session'
+import { activeAudio, openedQuestion, pauseAudio, playAudio, restartAudio } from '../game/session'
 import type { GameSession } from '../types'
 import type { UpdateSession } from './updateSession'
 
@@ -13,9 +13,9 @@ interface AudioControlsProps {
 function AudioControls({ session, update, blocked }: AudioControlsProps) {
   const { phase } = session
   const audio = activeAudio(session)
-  if (phase.type !== 'question' || !audio) return null
+  if (!('audio' in phase) || !audio) return null
 
-  const isAnswerAudio = audio === findQuestion(session, phase.questionId)?.answer
+  const isAnswerAudio = audio === openedQuestion(session)?.answer
   const { playing } = phase.audio
 
   return (

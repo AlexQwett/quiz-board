@@ -1,5 +1,6 @@
 import {
   currentRound,
+  hasFinal,
   isLastRound,
   isPlayed,
   isRoundComplete,
@@ -22,7 +23,7 @@ function HostBoard({ session, update }: HostBoardProps) {
   if (!round) return null
 
   const columns = Math.max(0, ...round.categories.map((c) => c.questions.length))
-  const lastRound = isLastRound(session)
+  const lastRoundLabel = hasFinal(session) ? 'Фінал →' : 'Фінальне табло →'
 
   function handleNextRound() {
     if (
@@ -85,7 +86,7 @@ function HostBoard({ session, update }: HostBoardProps) {
         onClick={handleNextRound}
         className="rounded-lg bg-slate-700 px-4 py-2 font-semibold hover:bg-slate-600"
       >
-        {lastRound ? 'Фінальне табло →' : 'Наступний раунд →'}
+        {isLastRound(session) ? lastRoundLabel : 'Наступний раунд →'}
       </button>
     </section>
   )
