@@ -12,10 +12,12 @@ import { isGame } from './validateGame'
 const FORMAT = 'quiz-board'
 /**
  * Increase when the archive or game format changes (and handle old versions on import).
- * 2: added 'frame' questions. Version 1 files need no conversion.
+ * 2: added 'frame' questions.
+ * 3: added optional finalQuestions.
+ * Older files need no conversion.
  */
-const VERSION = 2
-const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2]
+const VERSION = 3
+const SUPPORTED_VERSIONS: readonly unknown[] = [1, 2, 3]
 const MANIFEST_NAME = 'game.json'
 
 interface MediaEntry {
@@ -94,6 +96,18 @@ function remapContent(content: Content, idMap: Map<Id, Id>): Content {
   return { ...content, mediaId: idMap.get(content.mediaId) ?? content.mediaId }
 }
 
+/** Replaces media ids in both the question and the answer. */
+function remapQuestion<T extends { question: Content; answer: Content }>(
+  item: T,
+  idMap: Map<Id, Id>,
+): T {
+  return {
+    ...item,
+    question: remapContent(item.question, idMap),
+    answer: remapContent(item.answer, idMap),
+  }
+}
+
 /**
  * Reads an archive and returns a game ready to be saved as a NEW game:
  * the game and every media file get new ids, so nothing existing is overwritten.
@@ -160,13 +174,12 @@ export async function parseArchive(file: Blob): Promise<{ game: Game; media: Med
       ...round,
       categories: round.categories.map((category) => ({
         ...category,
-        questions: category.questions.map((question) => ({
-          ...question,
-          question: remapContent(question.question, idMap),
-          answer: remapContent(question.answer, idMap),
-        })),
+        questions: category.questions.map((question) => remapQuestion(question, idMap)),
       })),
     })),
+  }
+  if (game.finalQuestions) {
+    imported.finalQuestions = game.finalQuestions.map((question) => remapQuestion(question, idMap))
   }
 
   return { game: imported, media }

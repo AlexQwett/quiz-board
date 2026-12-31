@@ -2,7 +2,15 @@
 // TypeScript types exist only at compile time, so data read from a file
 // must be checked by hand before we trust it.
 
-import type { Category, Content, Game, Question, Round, SpecialType } from '../types'
+import type {
+  Category,
+  Content,
+  FinalQuestion,
+  Game,
+  Question,
+  Round,
+  SpecialType,
+} from '../types'
 
 const SPECIAL_TYPES: readonly SpecialType[] = ['normal', 'auction', 'transfer']
 
@@ -67,8 +75,24 @@ export function isRound(value: unknown): value is Round {
   )
 }
 
+export function isFinalQuestion(value: unknown): value is FinalQuestion {
+  return (
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.topic) &&
+    isContent(value.question) &&
+    isContent(value.answer) &&
+    value.question.type !== 'frame' && // no movie frames in the final
+    value.answer.type !== 'frame'
+  )
+}
+
 export function isGame(value: unknown): value is Game {
   return (
-    isRecord(value) && isString(value.id) && isString(value.title) && isArrayOf(value.rounds, isRound)
+    isRecord(value) &&
+    isString(value.id) &&
+    isString(value.title) &&
+    isArrayOf(value.rounds, isRound) &&
+    (value.finalQuestions === undefined || isArrayOf(value.finalQuestions, isFinalQuestion))
   )
 }

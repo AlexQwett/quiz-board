@@ -76,10 +76,25 @@ export interface Round {
   // specialSettings: postponed until the special-question mechanism is agreed (stage 5).
 }
 
+/**
+ * A question of the final, played after the last round. Every participant with
+ * a positive score bets on it, so it has no points of its own.
+ */
+export interface FinalQuestion {
+  id: Id
+  /** Shown to players before they bet. */
+  topic: string
+  /** Any content except 'frame' (same for the answer). */
+  question: Content
+  answer: Content
+}
+
 export interface Game {
   id: Id
   title: string
   rounds: Round[]
+  /** Played one after another. Missing or empty = the game has no final. */
+  finalQuestions?: FinalQuestion[]
 }
 
 // ---------- Media ----------

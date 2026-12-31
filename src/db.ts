@@ -59,17 +59,16 @@ export async function deleteGame(id: Id): Promise<void> {
   })
 }
 
-/** Ids of all media files referenced by the game's questions and answers. */
+/** Ids of all media files referenced by the game's questions and answers, including the final. */
 export function collectMediaIds(game: Game): Id[] {
+  const roundQuestions = game.rounds.flatMap((round) =>
+    round.categories.flatMap((category) => category.questions),
+  )
   const ids: Id[] = []
-  for (const round of game.rounds) {
-    for (const category of round.categories) {
-      for (const question of category.questions) {
-        for (const content of [question.question, question.answer]) {
-          // Only images and audio have a file.
-          if ('mediaId' in content) ids.push(content.mediaId)
-        }
-      }
+  for (const question of [...roundQuestions, ...(game.finalQuestions ?? [])]) {
+    for (const content of [question.question, question.answer]) {
+      // Only images and audio have a file.
+      if ('mediaId' in content) ids.push(content.mediaId)
     }
   }
   return ids
