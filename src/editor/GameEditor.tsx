@@ -3,6 +3,7 @@ import { getGame, saveGame } from '../db'
 import { createRound } from '../gameFactory'
 import type { Game, Id, Round } from '../types'
 import { moveItem, removeAt, replaceAt } from './arrayUtils'
+import FinalEditor from './FinalEditor'
 import RoundEditor from './RoundEditor'
 
 interface GameEditorProps {
@@ -121,6 +122,11 @@ function GameEditor({ gameId, onBack }: GameEditorProps) {
       >
         + Раунд
       </button>
+
+      <FinalEditor
+        questions={game.finalQuestions ?? []}
+        onChange={(finalQuestions) => updateGame({ ...game, finalQuestions })}
+      />
     </section>
   )
 }

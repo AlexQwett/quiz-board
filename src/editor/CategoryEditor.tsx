@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { createQuestion, nextQuestionPoints } from '../gameFactory'
-import type { Category, Content, Question } from '../types'
+import type { Category, Question } from '../types'
 import { moveItem, removeAt, replaceAt } from './arrayUtils'
+import { isEmptyContent } from './contentUtils'
 import ItemControls from './ItemControls'
 import QuestionEditor from './QuestionEditor'
 
@@ -11,10 +12,6 @@ interface CategoryEditorProps {
   onDelete: () => void
   onMoveUp?: () => void
   onMoveDown?: () => void
-}
-
-function isEmptyContent(content: Content): boolean {
-  return content.type === 'text' && content.text.trim() === ''
 }
 
 function CategoryEditor({ category, onChange, onDelete, onMoveUp, onMoveDown }: CategoryEditorProps) {
