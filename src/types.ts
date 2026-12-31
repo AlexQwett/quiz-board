@@ -73,7 +73,6 @@ export interface Round {
   /** Points multiplier for this round, e.g. 1 or 2. */
   multiplier: number
   categories: Category[]
-  // specialSettings: postponed until the special-question mechanism is agreed (stage 5).
 }
 
 /**

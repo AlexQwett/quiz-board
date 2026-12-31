@@ -3,6 +3,7 @@ import type { Category, Round } from '../types'
 import { moveItem, removeAt, replaceAt } from './arrayUtils'
 import CategoryEditor from './CategoryEditor'
 import ItemControls from './ItemControls'
+import SpecialsRandomizer from './SpecialsRandomizer'
 
 const MULTIPLIERS = [1, 2, 3, 4, 5]
 
@@ -69,6 +70,8 @@ function RoundEditor({ round, number, onChange, onDelete, onMoveUp, onMoveDown }
           onDelete={onDelete}
         />
       </div>
+
+      <SpecialsRandomizer round={round} onChange={onChange} />
 
       <div className="space-y-2 pl-6">
         {round.categories.map((category, index) => (
