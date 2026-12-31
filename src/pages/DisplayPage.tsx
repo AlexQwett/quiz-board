@@ -87,6 +87,8 @@ function PhaseView({ session, send }: PhaseViewProps) {
       return <DisplayBoard session={session} />
     case 'question':
       return <DisplayQuestion session={session} send={send} />
+    case 'final': // its screen comes later; the phase is not reachable yet
+      return null
     case 'finished':
       return <DisplayFinal session={session} />
   }

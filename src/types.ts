@@ -156,6 +156,13 @@ export interface SpecialState {
   responder: { participantId: Id; stake: number } | null
 }
 
+/** A participant's bet on the current final question. */
+export interface FinalBet {
+  participantId: Id
+  /** Whole number from 1 to the participant's score; the round multiplier is not applied. */
+  stake: number
+}
+
 /** What is happening in the game right now. */
 export type Phase =
   /** Adding participants; the game has not started. */
@@ -179,6 +186,18 @@ export type Phase =
       special: SpecialState | null
       /** Movie frame shown to players (a file from the frames table); null = not shown yet. */
       frameId: Id | null
+    }
+  /** The final: its questions are played one after another (game.finalQuestions). */
+  | {
+      type: 'final'
+      questionIndex: number
+      /** betting - players see only the topic; question - bets are closed, the question is shown. */
+      stage: 'betting' | 'question'
+      bets: FinalBet[]
+      answerShown: boolean
+      /** One attempt per participant who made a bet. */
+      results: AnswerResult[]
+      audio: AudioState
     }
   /** The game is over; final scores. */
   | { type: 'finished' }

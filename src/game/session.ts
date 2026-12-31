@@ -7,11 +7,13 @@ import type {
   AnswerResult,
   AudioContent,
   Category,
+  FinalQuestion,
   Game,
   GameSession,
   Id,
   Participant,
   PauseState,
+  Phase,
   Question,
   Round,
   ThemeId,
@@ -64,14 +66,35 @@ export function isLastRound(session: GameSession): boolean {
   return session.roundIndex >= session.game.rounds.length - 1
 }
 
+/** The final question being played; undefined outside the final. */
+export function currentFinalQuestion(session: GameSession): FinalQuestion | undefined {
+  const { phase } = session
+  if (phase.type !== 'final') return undefined
+  return session.game.finalQuestions?.[phase.questionIndex]
+}
+
+/** The question being played: from the board or from the final. */
+export function openedQuestion(session: GameSession): Question | FinalQuestion | undefined {
+  const { phase } = session
+  if (phase.type === 'question') return findQuestion(session, phase.questionId)
+  return currentFinalQuestion(session)
+}
+
 /**
  * Whether the open question is visible to players. A special question is
- * hidden behind its splash until the host chooses who answers.
+ * hidden behind its splash until the host chooses who answers; a final
+ * question is hidden until the bets are closed.
  */
 export function isQuestionRevealed(session: GameSession): boolean {
   const { phase } = session
+  if (phase.type === 'final') return phase.stage === 'question'
   if (phase.type !== 'question') return false
   return phase.special === null || phase.special.responder !== null
+}
+
+/** Phases with a question on them: they share answerShown, results and audio. */
+function hasOpenQuestion(phase: Phase): phase is Extract<Phase, { type: 'question' | 'final' }> {
+  return phase.type === 'question' || phase.type === 'final'
 }
 
 /**
@@ -81,8 +104,8 @@ export function isQuestionRevealed(session: GameSession): boolean {
  */
 export function activeAudio(session: GameSession): AudioContent | undefined {
   const { phase } = session
-  if (phase.type !== 'question' || !isQuestionRevealed(session)) return undefined
-  const question = findQuestion(session, phase.questionId)
+  if (!hasOpenQuestion(phase) || !isQuestionRevealed(session)) return undefined
+  const question = openedQuestion(session)
   if (!question) return undefined
   if (phase.answerShown && question.answer.type === 'audio') return question.answer
   if (question.question.type === 'audio') return question.question
@@ -271,7 +294,7 @@ export function markAnswer(
 /** Shows the answer. Stops the sound; the answer's audio (if any) will start from the beginning. */
 export function showAnswer(session: GameSession): GameSession {
   const { phase } = session
-  if (isPaused(session) || phase.type !== 'question' || !isQuestionRevealed(session)) return session
+  if (isPaused(session) || !hasOpenQuestion(phase) || !isQuestionRevealed(session)) return session
   return {
     ...session,
     phase: {
@@ -294,20 +317,20 @@ export function showFrame(session: GameSession, frameId: Id): GameSession {
 
 export function playAudio(session: GameSession): GameSession {
   const { phase } = session
-  if (isPaused(session) || phase.type !== 'question' || !activeAudio(session)) return session
+  if (isPaused(session) || !hasOpenQuestion(phase) || !activeAudio(session)) return session
   return { ...session, phase: { ...phase, audio: { ...phase.audio, playing: true } } }
 }
 
 export function pauseAudio(session: GameSession): GameSession {
   const { phase } = session
-  if (phase.type !== 'question') return session
+  if (!hasOpenQuestion(phase)) return session
   return { ...session, phase: { ...phase, audio: { ...phase.audio, playing: false } } }
 }
 
 /** Plays the audio again from the beginning. */
 export function restartAudio(session: GameSession): GameSession {
   const { phase } = session
-  if (isPaused(session) || phase.type !== 'question' || !activeAudio(session)) return session
+  if (isPaused(session) || !hasOpenQuestion(phase) || !activeAudio(session)) return session
   return {
     ...session,
     phase: { ...phase, audio: { playing: true, playId: phase.audio.playId + 1 } },
@@ -320,7 +343,7 @@ export function restartAudio(session: GameSession): GameSession {
  */
 export function audioEnded(session: GameSession, playId: number): GameSession {
   const { phase } = session
-  if (phase.type !== 'question' || phase.audio.playId !== playId) return session
+  if (!hasOpenQuestion(phase) || phase.audio.playId !== playId) return session
   return pauseAudio(session)
 }
 
@@ -354,6 +377,154 @@ export function nextRound(session: GameSession): GameSession {
     return { ...session, phase: { type: 'finished' } }
   }
   return { ...session, roundIndex: session.roundIndex + 1, phase: { type: 'round-intro', categoryIndex: null } }
+}
+
+// ---------- Final ----------
+// Each question: bets (players see the topic) -> question -> next question.
+
+/** Who may bet on a final question: everyone with a positive score. */
+export function finalBettors(session: GameSession): Participant[] {
+  return session.participants.filter((p) => p.score > 0)
+}
+
+export function hasFinal(session: GameSession): boolean {
+  return (session.game.finalQuestions?.length ?? 0) > 0
+}
+
+export function isLastFinalQuestion(session: GameSession): boolean {
+  const { phase } = session
+  if (phase.type !== 'final') return false
+  return phase.questionIndex >= (session.game.finalQuestions?.length ?? 0) - 1
+}
+
+/** A final question at its start: no bets yet. */
+function finalPhase(questionIndex: number): Phase {
+  return {
+    type: 'final',
+    questionIndex,
+    stage: 'betting',
+    bets: [],
+    answerShown: false,
+    results: [],
+    audio: { playing: false, playId: 0 },
+  }
+}
+
+/** From the board of the last round to the first final question. */
+export function startFinal(session: GameSession): GameSession {
+  if (
+    isPaused(session) ||
+    session.phase.type !== 'board' ||
+    !isLastRound(session) ||
+    !hasFinal(session)
+  ) {
+    return session
+  }
+  return { ...session, phase: finalPhase(0) }
+}
+
+function isValidBet(participant: Participant, stake: number): boolean {
+  return Number.isInteger(stake) && stake >= 1 && stake <= participant.score
+}
+
+/** Saves a participant's bet, or replaces the previous one while bets are open. */
+export function setFinalBet(session: GameSession, participantId: Id, stake: number): GameSession {
+  const { phase } = session
+  if (isPaused(session) || phase.type !== 'final' || phase.stage !== 'betting') return session
+  const participant = session.participants.find((p) => p.id === participantId)
+  if (!participant || !isValidBet(participant, stake)) return session
+  const otherBets = phase.bets.filter((bet) => bet.participantId !== participantId)
+  return { ...session, phase: { ...phase, bets: [...otherBets, { participantId, stake }] } }
+}
+
+/**
+ * True when everyone who may bet has a valid bet. Checked against current scores:
+ * the host can correct a score after the bet was made.
+ */
+export function areFinalBetsReady(session: GameSession): boolean {
+  const { phase } = session
+  if (phase.type !== 'final') return false
+  const bettors = finalBettors(session)
+  return (
+    bettors.length > 0 &&
+    bettors.every((p) =>
+      phase.bets.some((bet) => bet.participantId === p.id && isValidBet(p, bet.stake)),
+    )
+  )
+}
+
+/** Closes the bets and shows the question. */
+export function revealFinalQuestion(session: GameSession): GameSession {
+  const { phase } = session
+  if (
+    isPaused(session) ||
+    phase.type !== 'final' ||
+    phase.stage !== 'betting' ||
+    !areFinalBetsReady(session)
+  ) {
+    return session
+  }
+  // Drop bets of those whose score was corrected to zero or below.
+  const bettorIds = new Set(finalBettors(session).map((p) => p.id))
+  const bets = phase.bets.filter((bet) => bettorIds.has(bet.participantId))
+  return { ...session, phase: { ...phase, stage: 'question', bets } }
+}
+
+/**
+ * One attempt per participant with a bet, +/- stake. A correct answer does not
+ * stop the others. The active participant stays the same: nobody chooses in the final.
+ */
+export function markFinalAnswer(
+  session: GameSession,
+  participantId: Id,
+  correct: boolean,
+): GameSession {
+  const { phase } = session
+  if (isPaused(session) || phase.type !== 'final' || phase.stage !== 'question') return session
+  const bet = phase.bets.find((b) => b.participantId === participantId)
+  const alreadyMarked = phase.results.some((r) => r.participantId === participantId)
+  if (!bet || alreadyMarked) return session
+
+  const result: AnswerResult = { participantId, correct, points: correct ? bet.stake : -bet.stake }
+  return {
+    ...session,
+    participants: session.participants.map((p) =>
+      p.id === participantId ? { ...p, score: p.score + result.points } : p,
+    ),
+    phase: { ...phase, results: [...phase.results, result] },
+  }
+}
+
+/** True when every bet has been won or lost. */
+export function isFinalQuestionMarked(session: GameSession): boolean {
+  const { phase } = session
+  return (
+    phase.type === 'final' &&
+    phase.stage === 'question' &&
+    phase.results.length === phase.bets.length
+  )
+}
+
+/** Next final question with new bets, or the final screen after the last one. */
+export function nextFinalQuestion(session: GameSession): GameSession {
+  const { phase } = session
+  if (isPaused(session) || phase.type !== 'final' || !isFinalQuestionMarked(session)) return session
+  if (isLastFinalQuestion(session)) return { ...session, phase: { type: 'finished' } }
+  return { ...session, phase: finalPhase(phase.questionIndex + 1) }
+}
+
+/** Ends the final early: only when nobody has a positive score to bet with. */
+export function skipFinal(session: GameSession): GameSession {
+  const { phase } = session
+  if (
+    isPaused(session) ||
+    phase.type !== 'final' ||
+    phase.stage !== 'betting' ||
+    finalBettors(session).length > 0
+  ) {
+    return session
+  }
+  return { ...session, phase: { type: 'finished' } }
 }
 
 // ---------- Host controls, allowed at any time (also during pause) ----------

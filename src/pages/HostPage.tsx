@@ -119,6 +119,7 @@ function PhaseView({ session, update, audioBlocked }: PhaseViewProps) {
       return <QuestionPanel session={session} update={update} audioBlocked={audioBlocked} />
     case 'finished':
       return <FinalScores session={session} />
+    case 'final': // its panel comes in the next step; the phase is not reachable yet
     case 'lobby':
       return null
   }
