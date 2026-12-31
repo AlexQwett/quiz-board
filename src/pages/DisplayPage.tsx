@@ -1,6 +1,7 @@
 import CategoryIntro from '../display/CategoryIntro'
 import DisplayBoard from '../display/DisplayBoard'
 import DisplayFinal from '../display/DisplayFinal'
+import DisplayFinalQuestion from '../display/DisplayFinalQuestion'
 import DisplayQuestion from '../display/DisplayQuestion'
 import DisplayScoreboard from '../display/DisplayScoreboard'
 import IntroStep from '../display/IntroStep'
@@ -46,7 +47,7 @@ function DisplayPage() {
 
 function showsScoreboard(session: GameSession): boolean {
   const { type } = session.phase
-  return type === 'round-intro' || type === 'board' || type === 'question'
+  return type === 'round-intro' || type === 'board' || type === 'question' || type === 'final'
 }
 
 interface PhaseViewProps {
@@ -87,8 +88,8 @@ function PhaseView({ session, send }: PhaseViewProps) {
       return <DisplayBoard session={session} />
     case 'question':
       return <DisplayQuestion session={session} send={send} />
-    case 'final': // its screen comes in the next step
-      return null
+    case 'final':
+      return <DisplayFinalQuestion session={session} send={send} />
     case 'finished':
       return <DisplayFinal session={session} />
   }
